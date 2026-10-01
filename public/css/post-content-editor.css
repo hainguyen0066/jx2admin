@@ -101,6 +101,11 @@
 
 .ck.ck-editor__editable.ck-content hr { border: 0; border-top: 1px solid #d9b98a; margin: 1.4em 0; }
 
+/* Thụt lề âm (style="margin-left:-100%" dán từ nơi khác) đẩy chữ ra ngoài ô bảng/khung bài.
+   Editor đã tự xoá khi soạn; rule này che cho các bài đã lưu trước đó. */
+.ck.ck-editor__editable.ck-content [style*="margin-left:-"],
+.ck.ck-editor__editable.ck-content [style*="margin-left: -"] { margin-left: 0 !important; }
+
 .ck.ck-editor__editable.ck-content figure.table { margin: 1em auto; }
 .ck.ck-editor__editable.ck-content table { border-collapse: collapse; width: 100%; }
 .ck.ck-editor__editable.ck-content table td,
@@ -110,6 +115,21 @@
     vertical-align: top !important;
     min-width: 2em;
 }
+/* Căn dọc từng ô (nút Căn trên/giữa/dưới trong editor ghi style="vertical-align:..." lên td).
+   style.css của giao diện game ép td { vertical-align: middle !important } toàn site, nên mặc định ở trên
+   phải giữ !important; các rule dưới đây (cụ thể hơn) trả lại đúng giá trị đã chọn cho từng ô. */
+.ck.ck-editor__editable.ck-content table td[style*="vertical-align:top"],
+.ck.ck-editor__editable.ck-content table td[style*="vertical-align: top"],
+.ck.ck-editor__editable.ck-content table th[style*="vertical-align:top"],
+.ck.ck-editor__editable.ck-content table th[style*="vertical-align: top"] { vertical-align: top !important; }
+.ck.ck-editor__editable.ck-content table td[style*="vertical-align:middle"],
+.ck.ck-editor__editable.ck-content table td[style*="vertical-align: middle"],
+.ck.ck-editor__editable.ck-content table th[style*="vertical-align:middle"],
+.ck.ck-editor__editable.ck-content table th[style*="vertical-align: middle"] { vertical-align: middle !important; }
+.ck.ck-editor__editable.ck-content table td[style*="vertical-align:bottom"],
+.ck.ck-editor__editable.ck-content table td[style*="vertical-align: bottom"],
+.ck.ck-editor__editable.ck-content table th[style*="vertical-align:bottom"],
+.ck.ck-editor__editable.ck-content table th[style*="vertical-align: bottom"] { vertical-align: bottom !important; }
 .ck.ck-editor__editable.ck-content table th { background: #f6e3bf; font-weight: 700; text-align: left; }
 
 .ck.ck-editor__editable.ck-content code { font-family: Consolas, "Courier New", monospace; font-size: .9em; }

@@ -131,8 +131,11 @@
         </div>
     </form>
 
-    {{-- CKEditor 5 v43 – GPL, đầy đủ plugin, không cần license key trả phí --}}
-    <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.css">
+    {{-- CKEditor 5 v48 – GPL, đầy đủ plugin, không cần license key trả phí --}}
+    {{-- Tự host trong public/vendor/ckeditor5 (lấy từ gói npm ckeditor5@48.5.2, dist/browser):
+         từ v44, bản tải từ cdn.ckeditor.com KHÔNG nhận licenseKey 'GPL' (lỗi
+         license-key-invalid-distribution-channel → editor bị khoá chỉ đọc). --}}
+    <link rel="stylesheet" href="{{ asset('vendor/ckeditor5/48.5.2/ckeditor5.css') }}">
     {{-- Vùng soạn thảo dùng cùng kiểu chữ + độ rộng cột với trang tin tức (xem file CSS) để soạn sao hiện vậy. --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -141,8 +144,8 @@
     <script type="importmap">
     {
         "imports": {
-            "ckeditor5": "https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.js",
-            "ckeditor5/": "https://cdn.ckeditor.com/ckeditor5/43.3.1/"
+            "ckeditor5": "{{ asset('vendor/ckeditor5/48.5.2/ckeditor5.js') }}",
+            "ckeditor5/": "{{ asset('vendor/ckeditor5/48.5.2') }}/"
         }
     }
     </script>
@@ -165,7 +168,8 @@
             CodeBlock,
             FindAndReplace,
             SourceEditing,
-            SpecialCharacters, SpecialCharactersEssentials
+            SpecialCharacters, SpecialCharactersEssentials,
+            ButtonView, IconAlignTop, IconAlignMiddle, IconAlignBottom
         } from 'ckeditor5';
 
         class ImageUploadAdapter {
@@ -195,6 +199,50 @@
             abort() {}
         }
 
+        // 3 nút căn dọc nội dung ô bảng (Trên / Giữa / Dưới) trên thanh công cụ bảng.
+        // Dùng lại lệnh tableCellVerticalAlignment của plugin TableCellProperties.
+        function TableCellVerticalAlignButtons(editor) {
+            const buttons = [
+                ['cellAlignTop', 'top', 'Căn trên', IconAlignTop],
+                ['cellAlignMiddle', 'middle', 'Căn giữa (dọc)', IconAlignMiddle],
+                ['cellAlignBottom', 'bottom', 'Căn dưới', IconAlignBottom],
+            ];
+            buttons.forEach(([name, value, label, icon]) => {
+                editor.ui.componentFactory.add(name, locale => {
+                    const command = editor.commands.get('tableCellVerticalAlignment');
+                    const view = new ButtonView(locale);
+                    view.set({ label, icon, tooltip: true, isToggleable: true });
+                    view.bind('isEnabled').to(command, 'isEnabled');
+                    // Ô chưa đặt căn dọc = căn trên (khớp defaultProperties bên dưới và CSS bài viết).
+                    view.bind('isOn').to(command, 'value', v => (v || 'top') === value);
+                    view.on('execute', () => {
+                        editor.execute('tableCellVerticalAlignment', { value });
+                        editor.editing.view.focus();
+                    });
+                    return view;
+                });
+            });
+        }
+
+        // Bỏ thụt lề âm (vd style="margin-left:-100%" dán từ nơi khác hoặc sửa ở Source):
+        // IndentBlock giữ nguyên mọi giá trị margin-left => chữ bị đẩy ra ngoài ô bảng/khung bài.
+        // Post-fixer chạy cả khi nạp nội dung lẫn khi đang soạn, nên lưu lại là sạch.
+        function RemoveNegativeIndent(editor) {
+            editor.model.document.registerPostFixer(writer => {
+                let changed = false;
+                for (const root of editor.model.document.getRoots()) {
+                    for (const { item } of writer.createRangeIn(root)) {
+                        const indent = item.is('element') ? item.getAttribute('blockIndent') : null;
+                        if (typeof indent === 'string' && indent.trim().startsWith('-')) {
+                            writer.removeAttribute('blockIndent', item);
+                            changed = true;
+                        }
+                    }
+                }
+                return changed;
+            });
+        }
+
         function ImageUploadAdapterPlugin(editor) {
             editor.plugins.get('FileRepository').createUploadAdapter =
                 loader => new ImageUploadAdapter(loader);
@@ -204,7 +252,7 @@
 
         ClassicEditor.create(document.querySelector('#content'), {
             licenseKey: 'GPL',
-            extraPlugins: [ImageUploadAdapterPlugin],
+            extraPlugins: [ImageUploadAdapterPlugin, TableCellVerticalAlignButtons, RemoveNegativeIndent],
             plugins: [
                 Essentials, Autoformat, TextTransformation, PasteFromOffice,
                 Paragraph, Heading,
@@ -257,9 +305,13 @@
                 ]
             },
             table: {
+                // Mặc định ô căn TRÊN (giống CSS bài viết). Mặc định gốc của CKEditor là 'middle'
+                // => bấm "Căn giữa" bị coi là bỏ định dạng, không ghi style nên không có tác dụng.
+                tableCellProperties: { defaultProperties: { verticalAlignment: 'top' } },
                 contentToolbar: [
                     'tableColumn', 'tableRow', 'mergeTableCells',
-                    'tableProperties', 'tableCellProperties'
+                    'tableProperties', 'tableCellProperties', '|',
+                    'cellAlignTop', 'cellAlignMiddle', 'cellAlignBottom'
                 ]
             },
             list: {

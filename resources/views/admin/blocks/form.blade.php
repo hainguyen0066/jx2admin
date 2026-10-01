@@ -79,16 +79,19 @@
         </div>
     </form>
 
-    {{-- CKEditor 5 v43 – cấu hình đầy đủ cho content blocks --}}
-    <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.css">
+    {{-- CKEditor 5 v48 – cấu hình đầy đủ cho content blocks --}}
+    {{-- Tự host trong public/vendor/ckeditor5 (lấy từ gói npm ckeditor5@48.5.2, dist/browser):
+         từ v44, bản tải từ cdn.ckeditor.com KHÔNG nhận licenseKey 'GPL' (lỗi
+         license-key-invalid-distribution-channel → editor bị khoá chỉ đọc). --}}
+    <link rel="stylesheet" href="{{ asset('vendor/ckeditor5/48.5.2/ckeditor5.css') }}">
     <style>
         .ck-editor__main .ck-content { padding-left: 30px !important; }
     </style>
     <script type="importmap">
     {
         "imports": {
-            "ckeditor5": "https://cdn.ckeditor.com/ckeditor5/43.3.1/ckeditor5.js",
-            "ckeditor5/": "https://cdn.ckeditor.com/ckeditor5/43.3.1/"
+            "ckeditor5": "{{ asset('vendor/ckeditor5/48.5.2/ckeditor5.js') }}",
+            "ckeditor5/": "{{ asset('vendor/ckeditor5/48.5.2') }}/"
         }
     }
     </script>
@@ -111,7 +114,8 @@
             CodeBlock,
             FindAndReplace,
             SourceEditing,
-            SpecialCharacters, SpecialCharactersEssentials
+            SpecialCharacters, SpecialCharactersEssentials,
+            ButtonView, IconAlignTop, IconAlignMiddle, IconAlignBottom
         } from 'ckeditor5';
 
         class ImageUploadAdapter {
@@ -141,6 +145,51 @@
             abort() {}
         }
 
+        // 3 nút căn dọc nội dung ô bảng (Trên / Giữa / Dưới) trên thanh công cụ bảng.
+        // Dùng lại lệnh tableCellVerticalAlignment của plugin TableCellProperties.
+        function TableCellVerticalAlignButtons(editor) {
+            const buttons = [
+                ['cellAlignTop', 'top', 'Căn trên', IconAlignTop],
+                ['cellAlignMiddle', 'middle', 'Căn giữa (dọc)', IconAlignMiddle],
+                ['cellAlignBottom', 'bottom', 'Căn dưới', IconAlignBottom],
+            ];
+            buttons.forEach(([name, value, label, icon]) => {
+                editor.ui.componentFactory.add(name, locale => {
+                    const command = editor.commands.get('tableCellVerticalAlignment');
+                    const view = new ButtonView(locale);
+                    view.set({ label, icon, tooltip: true, isToggleable: true });
+                    view.bind('isEnabled').to(command, 'isEnabled');
+                    // Block hiển thị ở trang Nạp Thẻ: style.css của giao diện game ép td căn giữa,
+                    // nên ở đây giữ mặc định 'middle' của CKEditor (ô chưa đặt = căn giữa).
+                    view.bind('isOn').to(command, 'value', v => (v || 'middle') === value);
+                    view.on('execute', () => {
+                        editor.execute('tableCellVerticalAlignment', { value });
+                        editor.editing.view.focus();
+                    });
+                    return view;
+                });
+            });
+        }
+
+        // Bỏ thụt lề âm (vd style="margin-left:-100%" dán từ nơi khác hoặc sửa ở Source):
+        // IndentBlock giữ nguyên mọi giá trị margin-left => chữ bị đẩy ra ngoài ô bảng/khung bài.
+        // Post-fixer chạy cả khi nạp nội dung lẫn khi đang soạn, nên lưu lại là sạch.
+        function RemoveNegativeIndent(editor) {
+            editor.model.document.registerPostFixer(writer => {
+                let changed = false;
+                for (const root of editor.model.document.getRoots()) {
+                    for (const { item } of writer.createRangeIn(root)) {
+                        const indent = item.is('element') ? item.getAttribute('blockIndent') : null;
+                        if (typeof indent === 'string' && indent.trim().startsWith('-')) {
+                            writer.removeAttribute('blockIndent', item);
+                            changed = true;
+                        }
+                    }
+                }
+                return changed;
+            });
+        }
+
         function ImageUploadAdapterPlugin(editor) {
             editor.plugins.get('FileRepository').createUploadAdapter =
                 loader => new ImageUploadAdapter(loader);
@@ -148,7 +197,7 @@
 
         ClassicEditor.create(document.querySelector('#content'), {
             licenseKey: 'GPL',
-            extraPlugins: [ImageUploadAdapterPlugin],
+            extraPlugins: [ImageUploadAdapterPlugin, TableCellVerticalAlignButtons, RemoveNegativeIndent],
             plugins: [
                 Essentials, Autoformat, TextTransformation, PasteFromOffice,
                 Paragraph, Heading,
@@ -194,7 +243,8 @@
                 ]
             },
             table: {
-                contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
+                contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties', '|',
+                    'cellAlignTop', 'cellAlignMiddle', 'cellAlignBottom']
             },
             list: {
                 properties: { styles: true, startIndex: true, reversed: true }

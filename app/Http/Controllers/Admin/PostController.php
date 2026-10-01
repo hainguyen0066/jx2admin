@@ -154,7 +154,11 @@ class PostController extends Controller
     public function uploadImage(Request $request, CdnService $cdn): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            // gif: CDN server đã cho phép (cdn-server/config.php); giới hạn 5MB khớp max_size của CDN.
+            'file' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+        ], [
+            'file.mimes' => 'Chỉ nhận ảnh JPG, PNG, GIF hoặc WEBP.',
+            'file.max'   => 'Ảnh tối đa 5MB.',
         ]);
 
         try {
