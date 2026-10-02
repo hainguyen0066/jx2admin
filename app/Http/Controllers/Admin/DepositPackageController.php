@@ -30,6 +30,7 @@ class DepositPackageController extends Controller
         ['amount' => 3_000_000, 'point' => 27_000],
         ['amount' => 5_000_000, 'point' => 45_000],
         ['amount' => 10_000_000, 'point' => 90_000],
+        ['amount' => 20_000_000, 'point' => 200_000],
     ];
 
     /** Đổi KNB dùng mức Point của gói nạp: 10 point = 1 KNB, nên point phải chia hết cho 10. */
