@@ -60,7 +60,8 @@ class DepositController extends Controller
     public function create(): View
     {
         return view('admin.deposits.form', [
-            'vndPerXu' => Deposit::VND_PER_XU,
+            'packages' => Deposit::packages(),
+            'pointPer1000Vnd' => Deposit::POINT_PER_1000_VND,
             'promotionPercents' => Deposit::PROMOTION_PERCENTS,
         ]);
     }

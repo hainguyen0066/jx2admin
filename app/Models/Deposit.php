@@ -23,8 +23,27 @@ use Illuminate\Support\Facades\DB;
 ])]
 class Deposit extends Model
 {
-    /** Đơn giá quy đổi: 1 xu = 1000 VND (trước khuyến mãi). */
+    /** Đơn giá quy đổi cũ: 1 xu = 1000 VND (trước khuyến mãi). Giữ lại để tương thích code cũ. */
     public const VND_PER_XU = 1000;
+
+    /** Tỉ giá K Point hiện hành: 9 point / 1.000đ (1.000 VND = 9 KPoint). */
+    public const POINT_PER_1000_VND = 9;
+
+    /** Gói nạp mặc định fallback nếu setting deposit_packages trống/hỏng. */
+    public const PACKAGES = [
+        ['amount' => 10_000, 'point' => 90],
+        ['amount' => 50_000, 'point' => 450],
+        ['amount' => 100_000, 'point' => 900],
+        ['amount' => 200_000, 'point' => 1_800],
+        ['amount' => 300_000, 'point' => 2_700],
+        ['amount' => 500_000, 'point' => 4_500],
+        ['amount' => 1_000_000, 'point' => 9_000],
+        ['amount' => 2_000_000, 'point' => 18_000],
+        ['amount' => 3_000_000, 'point' => 27_000],
+        ['amount' => 5_000_000, 'point' => 45_000],
+        ['amount' => 10_000_000, 'point' => 90_000],
+        ['amount' => 20_000_000, 'point' => 200_000],
+    ];
 
     /** Các mức khuyến mãi hợp lệ (%). */
     public const PROMOTION_PERCENTS = [0, 5, 10, 20];
@@ -76,12 +95,73 @@ class Deposit extends Model
     }
 
     /**
-     * Công thức quy đổi xu, khớp nghiệp vụ hệ thống cũ:
-     * xu = floor( số tiền * (1 + khuyến mãi%) / 1000 )
+     * Danh sách gói nạp đang áp dụng: đọc từ setting `deposit_packages`.
+     *
+     * @return array<int, array{amount: int, point: int}>
      */
-    public static function calculateAmountReceived(int $amount, int $promotionPercent): int
+    public static function packages(): array
     {
-        return (int) floor($amount * (1 + $promotionPercent / 100) / self::VND_PER_XU);
+        $decoded = json_decode((string) Setting::get('deposit_packages', ''), true);
+
+        if (! is_array($decoded)) {
+            return self::PACKAGES;
+        }
+
+        $packages = [];
+        foreach ($decoded as $row) {
+            $amount = (int) ($row['amount'] ?? 0);
+            $point  = (int) ($row['point'] ?? 0);
+
+            if ($amount > 0 && $point > 0) {
+                $packages[$amount] = ['amount' => $amount, 'point' => $point];
+            }
+        }
+
+        if ($packages === []) {
+            return self::PACKAGES;
+        }
+
+        ksort($packages);
+
+        return array_values($packages);
+    }
+
+    /**
+     * Tìm gói nạp cố định khớp đúng số tiền. Trả về null nếu không khớp.
+     */
+    public static function packageFor(int $amount): ?array
+    {
+        foreach (self::packages() as $package) {
+            if ($package['amount'] === $amount) {
+                return $package;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Công thức quy đổi KPoint:
+     * - Khớp gói nạp đã cấu hình: lấy đúng KPoint của gói đó (hỗ trợ các gói ưu đãi).
+     * - Số tiền khác: tính theo tỉ giá chuẩn 1.000 VNĐ = 9 KPoint (POINT_PER_1000_VND = 9).
+     * - Cộng thêm khuyến mãi % nếu có.
+     */
+    public static function calculateAmountReceived(int $amount, int $promotionPercent = 0): int
+    {
+        if ($amount <= 0) {
+            return 0;
+        }
+
+        $pkg = self::packageFor($amount);
+        $basePoint = $pkg !== null
+            ? (int) $pkg['point']
+            : (int) floor(($amount * self::POINT_PER_1000_VND) / 1000);
+
+        if ($promotionPercent > 0) {
+            return (int) floor($basePoint * (1 + $promotionPercent / 100));
+        }
+
+        return $basePoint;
     }
 
     /**
