@@ -38,8 +38,8 @@ class DashboardController extends Controller
         $thisMonthUsers = (clone $userQuery)->where('created_at', '>=', $startOfMonth)->count();
         $totalUsers = (clone $userQuery)->count();
 
-        // 2. Thống kê Doanh thu (KPI Cards)
-        $completedDepositQuery = Deposit::query()->where('status', 'completed');
+        // 2. Thống kê Doanh thu (KPI Cards) - Không tính phương thức CTV
+        $completedDepositQuery = Deposit::query()->where('status', 'completed')->where('method', '!=', 'ctv');
         $todayRevenue = (clone $completedDepositQuery)->whereDate('created_at', $today)->sum('amount');
         $yesterdayRevenue = (clone $completedDepositQuery)->whereDate('created_at', $yesterday)->sum('amount');
         $last7DaysRevenue = (clone $completedDepositQuery)->where('created_at', '>=', $sevenDaysAgo)->sum('amount');
@@ -69,6 +69,7 @@ class DashboardController extends Controller
 
         $dailyRevenuesInMonth = Deposit::query()
             ->where('status', 'completed')
+            ->where('method', '!=', 'ctv')
             ->whereBetween('created_at', [$monthStart, $monthEnd])
             ->selectRaw('DATE(created_at) as date, SUM(amount) as total')
             ->groupBy('date')
@@ -110,6 +111,7 @@ class DashboardController extends Controller
 
         $dailyRevenues14 = Deposit::query()
             ->where('status', 'completed')
+            ->where('method', '!=', 'ctv')
             ->whereBetween('created_at', [$startDate14, $endDate14])
             ->selectRaw('DATE(created_at) as date, SUM(amount) as total')
             ->groupBy('date')
@@ -141,6 +143,7 @@ class DashboardController extends Controller
 
         $monthlyRevenues = Deposit::query()
             ->where('status', 'completed')
+            ->where('method', '!=', 'ctv')
             ->where('created_at', '>=', $yearStart)
             ->selectRaw("{$monthFormat} as m, SUM(amount) as total")
             ->groupBy('m')
