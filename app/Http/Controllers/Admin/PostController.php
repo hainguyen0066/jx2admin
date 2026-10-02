@@ -141,8 +141,6 @@ class PostController extends Controller
             $data['published_at'] = now();
         }
 
-        unset($data['slug']);
-
         $post->update($data);
         $post->categories()->sync($data['category_ids']);
 

@@ -19,26 +19,27 @@
                         @error('title') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
                     </div>
 
-                    @if ($post->exists)
-                        <div>
-                            <label for="slug" class="block text-sm font-medium text-gray-700 mb-1 flex items-center justify-between">
-                                <span>Slug (Đường dẫn bài viết)</span>
-                                <span class="text-xs text-amber-700 font-normal flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                                    🔒 Cố định, không được sửa khi edit
+                    <div>
+                        <label for="slug" class="block text-sm font-medium text-gray-700 mb-1 flex items-center justify-between">
+                            <span>Slug (Đường dẫn bài viết)</span>
+                            @if ($post->exists)
+                                <span class="text-xs text-indigo-700 font-normal flex items-center gap-1 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                                    💡 Sửa tiêu đề sẽ <strong>không</strong> tự đổi link này
                                 </span>
-                            </label>
-                            <input type="text" id="slug" value="{{ $post->slug }}" readonly
-                                   class="w-full rounded-md border-gray-300 bg-gray-100 text-gray-600 shadow-sm text-sm cursor-not-allowed select-none">
-                            <p class="text-xs text-gray-500 mt-1">Đường dẫn tĩnh phục vụ SEO và chia sẻ liên kết. Không được sửa sau khi tạo để tránh làm hỏng link bài viết (lỗi 404).</p>
-                        </div>
-                    @else
-                        <div>
-                            <label for="slug" class="block text-sm font-medium text-gray-700 mb-1">Slug (bỏ trống sẽ tự sinh)</label>
-                            <input type="text" id="slug" name="slug" value="{{ old('slug') }}"
-                                   class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                            @error('slug') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
-                        </div>
-                    @endif
+                            @else
+                                <span class="text-xs text-gray-500 font-normal">Bỏ trống sẽ tự sinh theo tiêu đề</span>
+                            @endif
+                        </label>
+                        <input type="text" id="slug" name="slug" value="{{ old('slug', $post->slug) }}"
+                               placeholder="{{ $post->exists ? $post->slug : 'Để trống sẽ tự sinh' }}"
+                               class="w-full rounded-md border-gray-300 shadow-sm text-sm font-mono">
+                        @error('slug') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
+                        @if ($post->exists)
+                            <p class="text-xs text-gray-500 mt-1">
+                                Bạn có thể tự chỉnh sửa link này bằng tay nếu cần. Khi sửa tiêu đề bài viết, link cũ vẫn được giữ nguyên.
+                            </p>
+                        @endif
+                    </div>
 
                     <div>
                         <label for="excerpt" class="block text-sm font-medium text-gray-700 mb-1">Tóm tắt</label>
