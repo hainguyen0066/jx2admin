@@ -13,7 +13,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
-        <div class="min-h-screen flex bg-gray-100">
+        <div class="h-screen flex overflow-hidden bg-gray-100">
             {{-- Sidebar --}}
             <aside class="w-64 shrink-0 bg-gray-900 text-gray-200 flex flex-col">
                 <div class="h-16 flex items-center px-6 text-lg font-semibold text-white border-b border-gray-800">
@@ -100,7 +100,7 @@
                     <h1 class="text-lg font-semibold text-gray-800">{{ $header ?? '' }}</h1>
                 </header>
 
-                <main class="flex-1 overflow-y-auto p-6">
+                <main class="flex-1 overflow-y-auto p-6 min-w-0">
                     @if (session('status'))
                         <div class="mb-4 rounded-md bg-green-50 border border-green-200 text-green-700 px-4 py-3 text-sm">
                             {{ session('status') }}
