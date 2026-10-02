@@ -22,7 +22,7 @@
             </thead>
             <tbody class="divide-y">
                 @forelse ($categories as $category)
-                    <tr>
+                    <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-5 py-3 font-medium text-gray-800">{{ $category->name }}</td>
                         <td class="px-5 py-3 text-gray-500">{{ $category->slug }}</td>
                         <td class="px-5 py-3 text-gray-500">{{ $category->parent?->name ?? '—' }}</td>
@@ -37,7 +37,7 @@
                         </td>
                         <td class="px-5 py-3 text-right whitespace-nowrap">
                             <a href="{{ route('admin.categories.edit', $category) }}" class="btn-xs btn-xs-primary">Sửa</a>
-                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" class="inline-block ml-2"
+                            <form method="POST" action="{{ route('admin.categories.destroy', $category) }}" class="inline ml-1.5"
                                   onsubmit="return confirm('Xoá danh mục {{ $category->name }}?');">
                                 @csrf
                                 @method('DELETE')

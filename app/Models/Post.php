@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  */
 #[Fillable([
     'title', 'slug', 'excerpt', 'content', 'thumbnail',
-    'status', 'is_featured', 'published_at',
+    'status', 'is_pinned', 'is_featured', 'published_at',
     'meta_title', 'meta_description', 'meta_keywords',
 ])]
 class Post extends Model
@@ -27,9 +27,24 @@ class Post extends Model
     protected function casts(): array
     {
         return [
+            'is_pinned' => 'boolean',
             'is_featured' => 'boolean',
             'published_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Booted: đồng bộ is_pinned và is_featured khi lưu để code cũ hay mới đều tương thích.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Post $post) {
+            if ($post->isDirty('is_pinned') && !$post->isDirty('is_featured')) {
+                $post->is_featured = (bool) $post->is_pinned;
+            } elseif ($post->isDirty('is_featured') && !$post->isDirty('is_pinned')) {
+                $post->is_pinned = (bool) $post->is_featured;
+            }
+        });
     }
 
     /**
@@ -49,12 +64,20 @@ class Post extends Model
     }
 
     /**
-     * Scope: chỉ lấy bài đã đăng và đến giờ đăng (dùng cho frontend sau này).
+     * Scope: chỉ lấy bài đã đăng và đến giờ đăng.
      */
     public function scopePublished(Builder $query): Builder
     {
         return $query
             ->where('status', 'published')
             ->where('published_at', '<=', now());
+    }
+
+    /**
+     * Scope: chỉ lấy bài viết đã ghim.
+     */
+    public function scopePinned(Builder $query): Builder
+    {
+        return $query->where('is_pinned', true);
     }
 }

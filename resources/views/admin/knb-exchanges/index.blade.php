@@ -80,12 +80,12 @@
                         <td class="px-4 py-3 text-right font-medium">{{ number_format($ex->knb_amount) }}</td>
                         <td class="px-4 py-3"><x-deposit-status :status="$ex->status" /></td>
                         <td class="px-4 py-3 whitespace-nowrap text-right">
-                            <a href="{{ route('admin.knb-exchanges.show', $ex) }}" class="text-indigo-600 hover:underline">Chi tiết</a>
+                            <a href="{{ route('admin.knb-exchanges.show', $ex) }}" class="btn-xs btn-xs-primary">Chi tiết</a>
                             @if ($ex->status === 'pending')
-                                <form method="POST" action="{{ route('admin.knb-exchanges.retry', $ex) }}" class="inline"
+                                <form method="POST" action="{{ route('admin.knb-exchanges.retry', $ex) }}" class="inline ml-1.5"
                                       onsubmit="return confirm('Gọi lại API nạp KNB cho giao dịch #{{ $ex->id }}?');">
                                     @csrf
-                                    <button type="submit" class="ml-3 text-amber-600 hover:underline">Thử lại</button>
+                                    <button type="submit" class="btn-xs btn-xs-warning">Thử lại</button>
                                 </form>
                             @endif
                         </td>
