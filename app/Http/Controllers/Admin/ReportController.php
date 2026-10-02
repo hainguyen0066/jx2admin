@@ -31,16 +31,18 @@ class ReportController extends Controller
             ->where('status', 'completed')
             ->whereBetween('created_at', [$from, $to]);
 
-        // Doanh thu theo ngày cho biểu đồ (line chart).
+        // Doanh thu theo ngày cho biểu đồ (line chart) — không tính CTV.
         $daily = (clone $base)
+            ->where('method', '!=', 'ctv')
             ->selectRaw('DATE(created_at) as day, SUM(amount) as total_vnd, SUM(amount_received) as total_xu, COUNT(*) as total_count')
             ->groupBy('day')
             ->orderBy('day')
             ->get();
 
-        // Phân rã theo phương thức nạp cho bảng tổng hợp.
+        // Phân rã theo phương thức nạp cho bảng tổng hợp:
+        // Doanh thu VND của CTV tính là 0 để không cộng vào tổng doanh thu thực tế.
         $byMethod = (clone $base)
-            ->selectRaw('method, SUM(amount) as total_vnd, SUM(amount_received) as total_xu, COUNT(*) as total_count')
+            ->selectRaw('method, SUM(CASE WHEN method = \'ctv\' THEN 0 ELSE amount END) as total_vnd, SUM(amount_received) as total_xu, COUNT(*) as total_count')
             ->groupBy('method')
             ->orderByDesc('total_vnd')
             ->get();
@@ -50,9 +52,9 @@ class ReportController extends Controller
             'to' => $to,
             'daily' => $daily,
             'byMethod' => $byMethod,
-            'totalVnd' => $daily->sum('total_vnd'),
-            'totalXu' => $daily->sum('total_xu'),
-            'totalCount' => $daily->sum('total_count'),
+            'totalVnd' => (int) $daily->sum('total_vnd'),
+            'totalXu' => (int) $byMethod->sum('total_xu'),
+            'totalCount' => (int) $byMethod->sum('total_count'),
             'methodLabels' => Deposit::METHODS,
         ]);
     }

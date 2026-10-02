@@ -56,9 +56,14 @@
             <tbody class="divide-y">
                 @forelse ($byMethod as $row)
                     <tr>
-                        <td class="px-5 py-3 font-medium">{{ $methodLabels[$row->method] ?? $row->method }}</td>
+                        <td class="px-5 py-3 font-medium">
+                            {{ $methodLabels[$row->method] ?? $row->method }}
+                            @if ($row->method === 'ctv')
+                                <span class="text-xs text-amber-600 font-normal italic ml-1">(Không tính doanh thu)</span>
+                            @endif
+                        </td>
                         <td class="px-5 py-3 text-right">{{ number_format($row->total_count) }}</td>
-                        <td class="px-5 py-3 text-right">{{ number_format($row->total_vnd) }} đ</td>
+                        <td class="px-5 py-3 text-right @if ($row->method === 'ctv') text-gray-400 italic @endif">{{ number_format($row->total_vnd) }} đ</td>
                         <td class="px-5 py-3 text-right">{{ number_format($row->total_xu) }}</td>
                     </tr>
                 @empty
