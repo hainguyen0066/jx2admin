@@ -34,20 +34,6 @@ class Post extends Model
     }
 
     /**
-     * Booted: đồng bộ is_pinned và is_featured khi lưu để code cũ hay mới đều tương thích.
-     */
-    protected static function booted(): void
-    {
-        static::saving(function (Post $post) {
-            if ($post->isDirty('is_pinned') && !$post->isDirty('is_featured')) {
-                $post->is_featured = (bool) $post->is_pinned;
-            } elseif ($post->isDirty('is_featured') && !$post->isDirty('is_pinned')) {
-                $post->is_pinned = (bool) $post->is_featured;
-            }
-        });
-    }
-
-    /**
      * Tác giả bài viết.
      */
     public function author(): BelongsTo

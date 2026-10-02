@@ -36,18 +36,10 @@ class PostController extends Controller
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('status', $request->string('status'));
             })
-            ->when($request->filled('featured'), function ($query) use ($request) {
-                $val = $request->boolean('featured');
-                if ($val) {
-                    $query->where(function ($q) {
-                        $q->where('is_pinned', true)->orWhere('is_featured', true);
-                    });
-                } else {
-                    $query->where('is_pinned', false)->where('is_featured', false);
-                }
+            ->when($request->filled('pinned'), function ($query) use ($request) {
+                $query->where('is_pinned', $request->boolean('pinned'));
             })
             ->orderByDesc('is_pinned')
-            ->orderByDesc('is_featured')
             ->latest('published_at')
             ->latest('id')
             ->paginate(20)
@@ -64,10 +56,9 @@ class PostController extends Controller
      */
     public function togglePin(Post $post): RedirectResponse
     {
-        $newPinned = !($post->is_pinned || $post->is_featured);
+        $newPinned = !$post->is_pinned;
         $post->update([
             'is_pinned' => $newPinned,
-            'is_featured' => $newPinned,
         ]);
 
         return back()->with('status', $newPinned ? 'Đã ghim bài viết lên đầu.' : 'Đã bỏ ghim bài viết.');

@@ -16,9 +16,6 @@ return new class extends Migration
             Schema::table('posts', function (Blueprint $table) {
                 $table->boolean('is_pinned')->default(false)->after('status')->index();
             });
-
-            // Đồng bộ dữ liệu cũ từ is_featured sang is_pinned
-            DB::statement('UPDATE posts SET is_pinned = is_featured WHERE is_featured = 1');
         }
     }
 
