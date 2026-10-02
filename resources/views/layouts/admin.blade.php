@@ -54,7 +54,7 @@
                     @foreach ($adminNav as $item)
                         <a href="{{ Route::has($item['route']) ? route($item['route']) : '#' }}"
                            class="flex items-center gap-3 px-6 py-2.5 text-sm rounded-none transition
-                                  {{ Route::has($item['route']) && request()->routeIs(explode('.', $item['route'])[0].'.'.explode('.', $item['route'])[1].'.*')
+                                  {{ Route::has($item['route']) && (request()->routeIs($item['route']) || request()->routeIs(explode('.', $item['route'])[0].'.'.explode('.', $item['route'])[1].'.*'))
                                         ? 'bg-gray-800 text-white font-medium border-l-4 border-indigo-500'
                                         : 'text-gray-400 hover:bg-gray-800 hover:text-white border-l-4 border-transparent' }}">
                             <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">

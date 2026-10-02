@@ -23,7 +23,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     // Auth (guest only)
     Route::middleware('guest:admin')->group(function () {
-        Route::get('/login',  [AdminAuthController::class, 'showLogin'])->name('login');
+        Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
         Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
     });
 
@@ -41,6 +41,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('posts/ai-generate', [PostController::class, 'aiGenerate'])
             ->middleware('throttle:10,1')
             ->name('posts.ai-generate');
+        Route::patch('posts/{post}/toggle-pin', [PostController::class, 'togglePin'])->name('posts.toggle-pin');
         Route::resource('posts', PostController::class)->except(['show']);
 
         Route::get('users', [UserController::class, 'index'])->name('users.index');

@@ -23,7 +23,7 @@ class HomeController extends Controller
             ->orderBy('sort')
             ->limit(4)
             ->with(['posts' => function ($query) {
-                $query->published()->latest('published_at')->limit(4);
+                $query->published()->orderByDesc('is_pinned')->latest('published_at')->limit(4);
             }])
             ->get();
 

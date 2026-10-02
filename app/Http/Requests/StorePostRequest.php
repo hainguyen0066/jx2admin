@@ -44,6 +44,7 @@ class StorePostRequest extends FormRequest
             // Thumbnail là file upload, validate chặt mime + dung lượng.
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'status' => ['required', 'in:draft,published'],
+            'is_pinned' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'meta_title' => ['nullable', 'string', 'max:191'],

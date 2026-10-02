@@ -3,61 +3,79 @@
 @tailwind utilities;
 
 @layer components {
-    /* Base size/shape shared by every standard button */
+    /* Base Button */
     .btn {
-        @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none;
+        @apply inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
     }
-
-    .btn-primary {
-        @apply bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 focus:ring-indigo-500;
-    }
-
-    .btn-dark {
-        @apply bg-gray-800 text-white hover:bg-gray-900 active:bg-black focus:ring-gray-500;
-    }
-
-    .btn-secondary {
-        @apply bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 hover:border-gray-400 focus:ring-gray-400;
-    }
-
-    .btn-success {
-        @apply bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 focus:ring-emerald-500;
-    }
-
-    .btn-danger {
-        @apply bg-red-600 text-white hover:bg-red-700 active:bg-red-800 focus:ring-red-500;
-    }
-
-    .btn-soft-danger {
-        @apply bg-red-50 text-red-600 hover:bg-red-100 focus:ring-red-400 shadow-none;
-    }
-
-    .btn-soft-success {
-        @apply bg-green-50 text-green-600 hover:bg-green-100 focus:ring-green-400 shadow-none;
-    }
-
     .btn-block {
         @apply w-full;
     }
 
-    /* Compact variant for row-level table actions */
+    /* Button Sizes */
     .btn-xs {
-        @apply inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50;
+        @apply inline-flex items-center justify-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md shadow-sm transition-colors focus:outline-none focus:ring-1 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed;
+    }
+    .btn-sm {
+        @apply inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed;
     }
 
+    /* Solid Buttons */
+    .btn-primary {
+        @apply bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500 active:bg-indigo-800;
+    }
+    .btn-dark {
+        @apply bg-gray-800 text-white hover:bg-gray-900 focus:ring-gray-700 active:bg-black;
+    }
+    .btn-secondary {
+        @apply bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 focus:ring-gray-400;
+    }
+    .btn-success {
+        @apply bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500 active:bg-emerald-800;
+    }
+    .btn-danger {
+        @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-500 active:bg-red-800;
+    }
+    .btn-warning {
+        @apply bg-amber-500 text-white hover:bg-amber-600 focus:ring-amber-400 active:bg-amber-700;
+    }
+    .btn-info {
+        @apply bg-sky-600 text-white hover:bg-sky-700 focus:ring-sky-500 active:bg-sky-800;
+    }
+
+    /* Soft Buttons (for small action pills in tables) */
+    .btn-soft-primary {
+        @apply bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200 focus:ring-indigo-400;
+    }
+    .btn-soft-success {
+        @apply bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 border border-emerald-200 focus:ring-emerald-400;
+    }
+    .btn-soft-danger {
+        @apply bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 border border-red-200 focus:ring-red-400;
+    }
+    .btn-soft-warning {
+        @apply bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800 border border-amber-200 focus:ring-amber-400;
+    }
+    .btn-soft-secondary {
+        @apply bg-gray-50 text-gray-700 hover:bg-gray-100 hover:text-gray-900 border border-gray-200 focus:ring-gray-400;
+    }
+
+    /* Mini Action Buttons (.btn-xs variants) */
     .btn-xs-primary {
-        @apply bg-indigo-50 text-indigo-600 hover:bg-indigo-100 focus:ring-indigo-400;
+        @apply bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200 focus:ring-indigo-400;
     }
-
     .btn-xs-danger {
-        @apply bg-red-50 text-red-600 hover:bg-red-100 focus:ring-red-400;
+        @apply bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 border border-red-200 focus:ring-red-400;
     }
-
     .btn-xs-success {
-        @apply bg-green-50 text-green-600 hover:bg-green-100 focus:ring-green-400;
+        @apply bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 border border-emerald-200 focus:ring-emerald-400;
     }
-
-    .btn-xs-danger-solid {
-        @apply bg-red-600 text-white hover:bg-red-700 focus:ring-red-400 shadow-sm;
+    .btn-xs-warning {
+        @apply bg-amber-50 text-amber-700 hover:bg-amber-100 hover:text-amber-800 border border-amber-200 focus:ring-amber-400;
+    }
+    .btn-xs-secondary {
+        @apply bg-gray-50 text-gray-700 hover:bg-gray-100 hover:text-gray-800 border border-gray-200 focus:ring-gray-400;
+    }
+    .btn-xs-dark {
+        @apply bg-gray-800 text-white hover:bg-gray-900 focus:ring-gray-700;
     }
 }

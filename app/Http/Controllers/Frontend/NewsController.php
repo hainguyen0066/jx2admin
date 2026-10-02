@@ -30,6 +30,8 @@ class NewsController extends Controller
             ->when($request->filled('q'), function ($query) use ($request) {
                 $query->where('title', 'like', '%' . $request->string('q') . '%');
             })
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('is_featured')
             ->latest('published_at')
             ->paginate(10)
             ->withQueryString();

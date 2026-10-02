@@ -26,8 +26,7 @@
             <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
                 <div class="flex items-center justify-between mb-4 gap-3 flex-wrap">
                     <h2 class="font-semibold text-gray-800 text-base">Gói nạp VNPay</h2>
-                    <button type="button" id="pkg-add"
-                            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm rounded-md">
+                    <button type="button" id="pkg-add" class="btn-xs btn-xs-primary">
                         + Thêm gói
                     </button>
                 </div>
@@ -64,7 +63,7 @@
                                 </td>
                                 <td class="py-2 pr-3 text-xs text-gray-400 pkg-rate whitespace-nowrap"></td>
                                 <td class="py-2 text-right">
-                                    <button type="button" class="pkg-remove text-red-600 hover:underline text-sm">Xoá</button>
+                                    <button type="button" class="pkg-remove btn-xs btn-xs-danger">Xoá</button>
                                 </td>
                             </tr>
                         @endforeach
@@ -72,8 +71,7 @@
                 </table>
             </div>
 
-            <button type="submit"
-                    class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md">
+            <button type="submit" class="btn btn-primary">
                 Lưu gói nạp
             </button>
         </form>

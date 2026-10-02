@@ -16,12 +16,12 @@
                     <th class="px-4 py-3">Label</th>
                     <th class="px-4 py-3">Trạng thái</th>
                     <th class="px-4 py-3">Cập nhật</th>
-                    <th class="px-4 py-3">Thao tác</th>
+                    <th class="px-4 py-3 text-right">Thao tác</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse ($blocks as $block)
-                    <tr class="hover:bg-gray-50">
+                    <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-4 py-3 font-mono text-indigo-700">{{ $block->name }}</td>
                         <td class="px-4 py-3 text-gray-800">{{ $block->label }}</td>
                         <td class="px-4 py-3">
@@ -32,9 +32,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3 text-gray-500">{{ $block->updated_at->format('d/m/Y H:i') }}</td>
-                        <td class="px-4 py-3">
+                        <td class="px-4 py-3 text-right whitespace-nowrap">
                             <a href="{{ route('admin.blocks.edit', $block) }}" class="btn-xs btn-xs-primary">Sửa</a>
-                            <form method="POST" action="{{ route('admin.blocks.destroy', $block) }}" class="inline-block ml-2"
+                            <form method="POST" action="{{ route('admin.blocks.destroy', $block) }}" class="inline ml-1.5"
                                   onsubmit="return confirm('Xoá block «{{ $block->label }}»?')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn-xs btn-xs-danger">Xoá</button>

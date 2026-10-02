@@ -32,11 +32,10 @@
             </thead>
             <tbody class="divide-y">
                 @forelse ($sliders as $slider)
-                    <tr>
+                    <tr class="hover:bg-gray-50 transition-colors">
                         <td class="px-5 py-3">
-                           
-							<img src="{{ str_starts_with($slider->image, 'http') ? $slider->image : Storage::disk('public')->url($slider->image) }}" alt=""
-                                     class="w-14 h-10 object-cover rounded">	 
+                            <img src="{{ str_starts_with($slider->image, 'http') ? $slider->image : Storage::disk('public')->url($slider->image) }}" alt=""
+                                 class="w-14 h-10 object-cover rounded">	 
                         </td>
                         <td class="px-5 py-3 font-medium text-gray-800">{{ $slider->title ?? '—' }}</td>
                         <td class="px-5 py-3">
@@ -55,7 +54,7 @@
                         </td>
                         <td class="px-5 py-3 text-right whitespace-nowrap">
                             <a href="{{ route('admin.sliders.edit', $slider) }}" class="btn-xs btn-xs-primary">Sửa</a>
-                            <form method="POST" action="{{ route('admin.sliders.destroy', $slider) }}" class="inline-block ml-2"
+                            <form method="POST" action="{{ route('admin.sliders.destroy', $slider) }}" class="inline ml-1.5"
                                   onsubmit="return confirm('Xoá slider này?');">
                                 @csrf
                                 @method('DELETE')
