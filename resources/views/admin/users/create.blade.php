@@ -86,6 +86,27 @@
                                maxlength="255" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
                         @error('address')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
+
+                    @if (auth('admin')->user()?->isAdmin())
+                        <div class="md:col-span-2 p-3 bg-amber-50/50 border border-amber-200 rounded-lg">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Cấp độ tài khoản</label>
+                            <div class="flex items-center gap-6">
+                                <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+                                    <input type="radio" name="role" value="user" @checked(old('role', 'user') === 'user')
+                                           class="text-indigo-600 focus:ring-indigo-500">
+                                    Người chơi thông thường (User)
+                                </label>
+                                <label class="inline-flex items-center gap-2 text-sm cursor-pointer font-medium text-red-700">
+                                    <input type="radio" name="role" value="admin" @checked(old('role') === 'admin')
+                                           class="text-red-600 focus:ring-red-500">
+                                    👑 Cấp độ Quản trị (Admin)
+                                </label>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">
+                                Tài khoản đặt ở cấp độ <strong>Admin</strong> sẽ được bảo vệ: nhân viên Support không thể xem mật khẩu và không thể đổi mật khẩu.
+                            </p>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="mt-6 flex items-center gap-3">

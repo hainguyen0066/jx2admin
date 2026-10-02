@@ -79,6 +79,8 @@
                                maxlength="255" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
                         @error('address')<p class="text-sm text-red-600 mt-1">{{ $message }}</p>@enderror
                     </div>
+
+
                 </div>
 
                 <div class="mt-6 flex items-center gap-3">

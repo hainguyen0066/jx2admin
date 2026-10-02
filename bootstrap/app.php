@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Guard admin unauthenticated → về trang login admin
         $middleware->redirectGuestsTo(fn (Request $request) => route('admin.login'));
         $middleware->redirectUsersTo(fn (Request $request) => route('admin.dashboard'));
+
+        $middleware->alias([
+            'admin.role' => \App\Http\Middleware\EnsureAdminRole::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

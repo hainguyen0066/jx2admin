@@ -35,7 +35,7 @@ class UserController extends Controller
         $like    = '%' . $escaped . '%';
 
         $users = User::query()
-            ->where('role', 'user')
+            ->when($request->user('admin')?->isSupport(), fn ($q) => $q->where('role', '!=', 'admin'))
             ->where(fn ($q) => $q->where('username', 'like', $like)
                 ->orWhere('name', 'like', $like)
                 ->orWhere('email', 'like', $like)
@@ -53,8 +53,14 @@ class UserController extends Controller
      */
     public function index(Request $request): View
     {
+        $isSupport = $request->user('admin')?->isSupport();
+
         $users = User::query()
-            ->where('role', 'user')
+            // Support hoàn toàn không nhìn thấy tài khoản cấp Admin
+            ->when($isSupport, fn ($q) => $q->where('role', '!=', 'admin'))
+            ->when(! $isSupport && $request->filled('role'), function ($query) use ($request) {
+                $query->where('role', $request->string('role'));
+            })
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = '%' . $request->string('q') . '%';
                 $query->where(function ($q) use ($keyword) {
@@ -73,9 +79,12 @@ class UserController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $statsQuery = User::query()
+            ->when($isSupport, fn ($q) => $q->where('role', '!=', 'admin'));
+
         $gameStats = [
-            'total' => User::query()->where('role', 'user')->count(),
-            'none'  => User::query()->where('role', 'user')->whereNull('game_synced_at')->count(),
+            'total' => (clone $statsQuery)->count(),
+            'none'  => (clone $statsQuery)->whereNull('game_synced_at')->count(),
         ];
 
         return view('admin.users.index', compact('users', 'gameStats'));
@@ -176,6 +185,7 @@ class UserController extends Controller
             'password' => ['required', 'string', 'min:6', 'max:32'],
             'gender'   => ['required', 'integer', 'in:1,2'],
             'address'  => ['nullable', 'string', 'max:255'],
+            'role'     => ['nullable', 'in:user,admin'],
         ], [
             'name.required'            => 'Vui lòng nhập họ tên.',
             'birthday.required'        => 'Vui lòng nhập ngày sinh.',
@@ -213,6 +223,10 @@ class UserController extends Controller
                 'password' => Hash::make($validated['password']),
                 'plain_password' => $validated['password'],
             ]);
+            // Chỉ Admin cấp cao mới được gán quyền Admin cho user khi tạo
+            if ($request->user('admin')->isAdmin() && $request->input('role') === 'admin') {
+                $user->role = 'admin';
+            }
             $user->forceFill(['game_synced_at' => now()])->save(); // register.php đã OK ở bước 1
         } catch (\Throwable $e) {
             Log::error('admin store user: đã tạo trong game nhưng lỗi khi lưu web — ' . $e->getMessage());
@@ -225,11 +239,14 @@ class UserController extends Controller
             ->with('status', "Đã tạo tài khoản {$user->username} (cả web và trong game).");
     }
 
-    /**
-     * Hồ sơ user + lịch sử nạp tiền.
-     */
-    public function show(User $user): View
+    public function show(Request $request, User $user): View|RedirectResponse
     {
+        // Support hoàn toàn không được xem thông tin tài khoản cấp độ Admin
+        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            return redirect()->route('admin.users.index')
+                ->with('error', 'Bạn không có quyền xem thông tin tài khoản này.');
+        }
+
         $deposits = $user->deposits()
             ->with('processedBy')
             ->latest()
@@ -241,8 +258,14 @@ class UserController extends Controller
     /**
      * Form sửa thông tin cá nhân của user.
      */
-    public function edit(User $user): View
+    public function edit(Request $request, User $user): View|RedirectResponse
     {
+        // Chặn Support truy cập trang sửa thông tin tài khoản cấp độ Admin
+        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            return redirect()->route('admin.users.index')
+                ->with('error', 'Bạn không có quyền xem thông tin tài khoản này.');
+        }
+
         return view('admin.users.edit', compact('user'));
     }
 
@@ -257,8 +280,14 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user): RedirectResponse
     {
+        // Chặn Support sửa thông tin tài khoản cấp độ Admin
+        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            return back()->with('error', 'Tài khoản này ở cấp độ Admin. Support không thể chỉnh sửa.');
+        }
+
         $validated = $request->validate([
             'name'     => ['required', 'string', 'max:100'],
+            'role'     => ['nullable', 'in:user,admin'],
             'birthday' => ['nullable', 'date', 'before_or_equal:' . Carbon::now()->subYears(18)->toDateString()],
             'phone'    => ['nullable', 'string', 'max:20'],
             'email'    => ['nullable', 'string', 'email', 'max:255'],
@@ -281,6 +310,11 @@ class UserController extends Controller
             'address'  => $validated['address'] ?? null,
         ]);
 
+        // Chỉ Admin cấp cao mới được đổi cấp độ tài khoản (role)
+        if ($request->user('admin')->isAdmin() && $request->filled('role')) {
+            $user->role = $request->input('role') === 'admin' ? 'admin' : 'user';
+        }
+
         if (! $user->isDirty()) {
             return redirect()->route('admin.users.show', $user)->with('status', 'Không có thay đổi nào.');
         }
@@ -293,8 +327,14 @@ class UserController extends Controller
     }
 
     /** Lịch sử thay đổi thông tin của user (ghi bởi UserObserver). */
-    public function changes(User $user): View
+    public function changes(Request $request, User $user): View|RedirectResponse
     {
+        // Chặn Support xem lịch sử thay đổi thông tin của tài khoản Admin
+        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            return redirect()->route('admin.users.index')
+                ->with('error', 'Bạn không có quyền xem thông tin tài khoản này.');
+        }
+
         $logs = $user->changeLogs()->paginate(30);
 
         return view('admin.users.changes', compact('user', 'logs'));
@@ -305,8 +345,13 @@ class UserController extends Controller
      */
     public function toggleStatus(Request $request, User $user): RedirectResponse
     {
-        if ($user->id === $request->user()->id) {
+        if ($user->id === $request->user('admin')->id && $user->role === 'admin') {
             return back()->with('error', 'Không thể khoá tài khoản của chính bạn.');
+        }
+
+        // Chặn Support khoá tài khoản cấp Admin
+        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            return back()->with('error', 'Tài khoản này ở cấp độ Admin. Support không thể khoá hoặc mở khoá.');
         }
 
         // status ngoài Fillable, gán trực tiếp thuộc tính.
@@ -324,9 +369,17 @@ class UserController extends Controller
      * Khác trang đổi mật khẩu phía người chơi: admin không phải nhập mật khẩu cũ.
      * Chỉ báo thành công khi CẢ hai bên cùng đổi xong.
      */
-    public function changePassword(Request $request, User $user, GameApiService $gameApi): RedirectResponse
+    public function changePassword(Request $request, User $user, GameApiService $gameApi): RedirectResponse|JsonResponse
     {
-        $request->validate([
+        // Chặn Support đổi mật khẩu tài khoản cấp Admin
+        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Tài khoản này ở cấp độ Admin. Support không thể đổi mật khẩu.'], 403);
+            }
+            return back()->with('error', 'Tài khoản này ở cấp độ Admin. Support không thể đổi mật khẩu.');
+        }
+
+        $validator = validator($request->all(), [
             'password' => ['required', 'string', 'min:6', 'max:32'],
         ], [
             'password.required' => 'Vui lòng nhập mật khẩu mới.',
@@ -334,7 +387,17 @@ class UserController extends Controller
             'password.max'      => 'Mật khẩu tối đa 32 ký tự.',
         ]);
 
+        if ($validator->fails()) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+            }
+            return back()->withErrors($validator)->withInput();
+        }
+
         if (empty($user->username)) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Tài khoản này chưa có tên đăng nhập game, không thể đổi mật khẩu.'], 422);
+            }
             return back()->with('error', 'Tài khoản này chưa có tên đăng nhập game, không thể đổi mật khẩu.');
         }
 
@@ -344,7 +407,11 @@ class UserController extends Controller
         //    kiểm tra trước, chưa có thì TẠO MỚI bằng mật khẩu này thay vì đổi.
         $check = $gameApi->checkExists($user->username);
         if (! $check['ok']) {
-            return back()->with('error', 'Không kiểm tra được tài khoản game: ' . $check['message']);
+            $msg = 'Không kiểm tra được tài khoản game: ' . $check['message'];
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
         }
 
         $createdInGame = false;
@@ -356,7 +423,11 @@ class UserController extends Controller
         }
 
         if (! $result['ok']) {
-            return back()->with('error', 'Đổi mật khẩu thất bại: ' . $result['message']);
+            $msg = 'Đổi mật khẩu thất bại: ' . $result['message'];
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
         }
 
         // 2. Game đã đổi xong thì mới ghi mật khẩu mới xuống web.
@@ -368,13 +439,26 @@ class UserController extends Controller
             ])->save();
         } catch (\Throwable $e) {
             Log::error('admin changePassword: đã đổi trong game nhưng lỗi khi lưu web — ' . $e->getMessage());
-
-            return back()->with('error', 'Mật khẩu trong game đã đổi nhưng chưa lưu được trên web, vui lòng thử lại.');
+            $msg = 'Mật khẩu trong game đã đổi nhưng chưa lưu được trên web, vui lòng thử lại.';
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 500);
+            }
+            return back()->with('error', $msg);
         }
 
-        return back()->with('status', $createdInGame
+        $successMsg = $createdInGame
             ? "Tài khoản {$user->username} chưa có trong game — đã tạo mới trong game và lưu mật khẩu trên web."
-            : "Đã đổi mật khẩu tài khoản {$user->username} (cả web và trong game).");
+            : "Đã đổi mật khẩu tài khoản {$user->username} (cả web và trong game).";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success'        => true,
+                'message'        => $successMsg,
+                'plain_password' => $request->input('password'),
+            ]);
+        }
+
+        return back()->with('status', $successMsg);
     }
 
     /**
@@ -382,8 +466,13 @@ class UserController extends Controller
      * (đăng ký trước khi có API game). Dùng mật khẩu rõ đã lưu (plain_password)
      * nên mật khẩu game = mật khẩu web, user không cần làm gì thêm.
      */
-    public function createGameAccount(User $user, GameApiService $gameApi): RedirectResponse
+    public function createGameAccount(Request $request, User $user, GameApiService $gameApi): RedirectResponse
     {
+        // Chặn Support thao tác với tài khoản cấp Admin
+        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            return back()->with('error', 'Tài khoản này ở cấp độ Admin. Support không thể thao tác.');
+        }
+
         if (empty($user->username)) {
             return back()->with('error', 'Tài khoản này chưa có tên đăng nhập game.');
         }

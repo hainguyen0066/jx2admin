@@ -21,12 +21,22 @@ class UpdatePostRequest extends FormRequest
     }
 
     /**
-     * Slug bỏ trống thì tự sinh từ tiêu đề trước khi validate.
+     * Chuẩn hoá slug trước khi validate:
+     * - Nếu admin chủ động nhập slug: chuyển thành slug chuẩn (Str::slug).
+     * - Nếu admin để trống slug: giữ nguyên slug hiện tại của bài viết,
+     *   TUYỆT ĐỐI không tự động sinh lại theo tiêu đề mới để tránh nhảy link.
      */
     protected function prepareForValidation(): void
     {
+        $currentPost = $this->route('post');
+        $fallbackSlug = $currentPost instanceof \App\Models\Post
+            ? $currentPost->slug
+            : ($currentPost ? \App\Models\Post::find($currentPost)?->slug : null);
+
+        $slugInput = trim((string) $this->input('slug'));
+
         $this->merge([
-            'slug' => Str::slug($this->input('slug') ?: (string) $this->input('title')),
+            'slug' => $slugInput !== '' ? Str::slug($slugInput) : $fallbackSlug,
         ]);
     }
 
@@ -37,9 +47,13 @@ class UpdatePostRequest extends FormRequest
      */
     public function rules(): array
     {
+        $postId = $this->route('post') instanceof \App\Models\Post
+            ? $this->route('post')->id
+            : $this->route('post');
+
         return [
             'title' => ['required', 'string', 'max:191'],
-            'slug' => ['required', 'string', 'max:191', Rule::unique('posts', 'slug')->ignore($this->route('post'))],
+            'slug' => ['required', 'string', 'max:191', Rule::unique('posts', 'slug')->ignore($postId)],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'content' => ['nullable', 'string'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],

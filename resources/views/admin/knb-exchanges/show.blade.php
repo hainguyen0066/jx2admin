@@ -1,12 +1,6 @@
 <x-admin-layout>
     <x-slot name="header">Giao dịch đổi KPoint #{{ $exchange->id }}</x-slot>
 
-    @if (session('status'))
-        <div class="mb-4 p-3 bg-green-50 border border-green-200 rounded text-green-700 text-sm">{{ session('status') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">{{ session('error') }}</div>
-    @endif
 
     <div class="mb-4">
         <a href="{{ route('admin.knb-exchanges.index') }}" class="text-sm text-indigo-600 hover:underline">&larr; Danh sách đổi KPoint</a>
