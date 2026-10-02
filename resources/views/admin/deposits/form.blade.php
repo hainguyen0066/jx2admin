@@ -42,10 +42,26 @@
                 </div>
 
                 <div>
-                    <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Số tiền</label>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="amount" class="block text-sm font-medium text-gray-700">Số tiền (VND)</label>
+                        <span class="text-xs text-indigo-600 font-medium">Tỉ giá: 1.000đ = {{ $pointPer1000Vnd }} KPoint</span>
+                    </div>
                     <input type="number" id="amount" name="amount" value="{{ old('amount', 0) }}" min="0" step="1000" required
                            class="w-full rounded-md border-gray-300 shadow-sm text-sm">
                     @error('amount') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
+
+                    {{-- Nút chọn nhanh mức nạp --}}
+                    @if (!empty($packages))
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            @foreach ($packages as $pkg)
+                                <button type="button"
+                                        class="px-2 py-1 text-xs rounded border border-gray-200 bg-gray-50 text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition-colors"
+                                        onclick="selectPackage({{ $pkg['amount'] }})">
+                                    {{ number_format($pkg['amount']) }}đ
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
 
                 <div>
@@ -65,8 +81,8 @@
                     {{-- Chỉ để XEM TRƯỚC: không có name nên không gửi lên server;
                          server luôn tự tính lại từ amount + promotion_percent. --}}
                     <input type="text" id="xu-preview" value="0" readonly
-                           class="w-full rounded-md border-gray-300 bg-gray-50 shadow-sm text-sm font-semibold">
-                    <p class="text-xs text-pink-500 mt-1">KPoint cộng vào ví web của user (dùng để đổi KNB)</p>
+                           class="w-full rounded-md border-gray-300 bg-gray-50 shadow-sm text-sm font-bold text-indigo-600">
+                    <p class="text-xs text-pink-500 mt-1">KPoint cộng vào ví web của user (tự động áp dụng gói ưu đãi nếu khớp mức nạp)</p>
                 </div>
 
                 <div>
@@ -142,19 +158,32 @@
     </div>
 
     <script>
-        // Xem trước số xu nhận được — CÙNG công thức với server:
-        // xu = floor( số tiền * (1 + khuyến mãi%) / {{ $vndPerXu }} )
+        // Xem trước số KPoint nhận được — CÙNG công thức với server Deposit::calculateAmountReceived:
         (function () {
             const amountEl = document.getElementById('amount');
             const percentEl = document.getElementById('promotion_percent');
             const previewEl = document.getElementById('xu-preview');
+            const packages = @json($packages ?? []);
+            const pointPer1000 = {{ $pointPer1000Vnd ?? 9 }};
+
+            function calculatePoint(amount, percent) {
+                if (!amount || amount <= 0) return 0;
+                const pkg = packages.find(p => p.amount === amount);
+                const basePoint = pkg ? pkg.point : Math.floor((amount * pointPer1000) / 1000);
+                return Math.floor(basePoint * (1 + percent / 100));
+            }
 
             function updatePreview() {
                 const amount = parseInt(amountEl.value, 10) || 0;
                 const percent = parseInt(percentEl.value, 10) || 0;
-                const xu = Math.floor(amount * (1 + percent / 100) / {{ $vndPerXu }});
+                const xu = calculatePoint(amount, percent);
                 previewEl.value = xu.toLocaleString('vi-VN');
             }
+
+            window.selectPackage = function(amount) {
+                amountEl.value = amount;
+                updatePreview();
+            };
 
             amountEl.addEventListener('input', updatePreview);
             percentEl.addEventListener('change', updatePreview);
