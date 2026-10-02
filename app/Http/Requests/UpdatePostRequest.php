@@ -21,13 +21,12 @@ class UpdatePostRequest extends FormRequest
     }
 
     /**
-     * Slug bỏ trống thì tự sinh từ tiêu đề trước khi validate.
+     * Khi cập nhật bài viết: Tuyệt đối không cho phép sửa slug.
+     * Bỏ trường slug khỏi input nếu có gửi lên.
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'slug' => Str::slug($this->input('slug') ?: (string) $this->input('title')),
-        ]);
+        $this->request->remove('slug');
     }
 
     /**
@@ -39,7 +38,6 @@ class UpdatePostRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:191'],
-            'slug' => ['required', 'string', 'max:191', Rule::unique('posts', 'slug')->ignore($this->route('post'))],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'content' => ['nullable', 'string'],
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
