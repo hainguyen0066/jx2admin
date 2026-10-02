@@ -1,12 +1,6 @@
 <x-admin-layout>
     <x-slot name="header">Người dùng</x-slot>
 
-    @if (session('status'))
-        <div class="mb-4 p-3 bg-green-50 border border-green-200 rounded text-green-700 text-sm">{{ session('status') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">{{ session('error') }}</div>
-    @endif
 
     <div class="mb-4">
         <a href="{{ route('admin.users.create') }}" class="btn btn-primary">
@@ -97,6 +91,7 @@
                     <th class="px-5 py-3">ID</th>
                     <th class="px-5 py-3">Tên</th>
 					<th class="px-5 py-3">Username</th>
+                    <th class="px-5 py-3">Cấp độ</th>
                     <th class="px-5 py-3">Email</th>
                     <th class="px-5 py-3">SĐT</th>
                     <th class="px-5 py-3 text-right">Số dư KPoint</th>
@@ -107,14 +102,27 @@
                 </tr>
             </thead>
             <tbody class="divide-y">
+                @php $isCurrentSupport = auth('admin')->user()?->isSupport(); @endphp
                 @forelse ($users as $user)
-                    <tr>
+                    @php $isAdminUser = $user->role === 'admin'; @endphp
+                    <tr class="{{ $isAdminUser ? 'bg-red-50/25 hover:bg-red-50/50' : 'hover:bg-gray-50' }} transition-colors">
                         <td class="px-5 py-3 text-gray-500">{{ $user->id }}</td>
                         <td class="px-5 py-3 font-medium text-gray-800">{{ $user->name }}</td>
 						<td class="px-5 py-3 font-medium text-gray-800">{{ $user->username }}</td>
+                        <td class="px-5 py-3 whitespace-nowrap">
+                            @if ($isAdminUser)
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200 shadow-xs" title="Tài khoản cấp Admin">
+                                    👑 Admin
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs text-gray-600 bg-gray-100">
+                                    Người chơi
+                                </span>
+                            @endif
+                        </td>
                         <td class="px-5 py-3 text-gray-500">{{ $user->email ?? '—' }}</td>
                         <td class="px-5 py-3 text-gray-500">{{ $user->phone ?? '—' }}</td>
-                        <td class="px-5 py-3 text-right font-medium">{{ number_format($user->xu_balance) }}</td>
+                        <td class="px-5 py-3 text-right font-medium">{{ number_format($user->xu_balance ?? 0) }}</td>
                         <td class="px-5 py-3 text-gray-500">{{ $user->created_at->format('d/m/Y') }}</td>
                         <td class="px-5 py-3 whitespace-nowrap">
                             @if ($user->game_synced_at)
@@ -132,18 +140,23 @@
                         </td>
                         <td class="px-5 py-3 text-right whitespace-nowrap">
                             <a href="{{ route('admin.users.show', $user) }}" class="btn-xs btn-xs-primary">Chi tiết</a>
-                            <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}" class="inline-block ml-2"
-                                  onsubmit="return confirm('{{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }} tài khoản {{ $user->username ?? $user->email }}?');">
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit" class="btn-xs {{ $user->status === 'active' ? 'btn-xs-danger' : 'btn-xs-success' }}">
-                                    {{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }}
-                                </button>
-                            </form>
+
+                            @if (! ($isCurrentSupport && $isAdminUser))
+                                <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}" class="inline-block ml-2"
+                                      onsubmit="return confirm('{{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }} tài khoản {{ $user->username ?? $user->email }}?');">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn-xs {{ $user->status === 'active' ? 'btn-xs-danger' : 'btn-xs-success' }}">
+                                        {{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }}
+                                    </button>
+                                </form>
+                            @else
+                                <span class="ml-2 text-xs text-gray-400 italic" title="Support không thể khoá tài khoản Admin">Được bảo vệ</span>
+                            @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="10" class="px-5 py-6 text-center text-gray-400">Không tìm thấy người dùng nào.</td></tr>
+                    <tr><td colspan="11" class="px-5 py-6 text-center text-gray-400">Không tìm thấy người dùng nào.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -1,14 +1,38 @@
 <x-admin-layout>
     <x-slot name="header">Người dùng: {{ $user->name }}</x-slot>
 
+    @php
+        $currentAdmin   = auth('admin')->user();
+        $isSupport      = $currentAdmin?->isSupport();
+        $isAdminAccount = $user->role === 'admin';
+        $canManageAdmin = ! ($isSupport && $isAdminAccount);
+    @endphp
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {{-- Hồ sơ --}}
         <div class="bg-white shadow-sm rounded-lg p-6 space-y-3">
             <h2 class="font-semibold text-gray-800 mb-2">Thông tin tài khoản</h2>
             <div class="text-sm"><span class="text-gray-500">Tên đăng nhập:</span> <span class="font-medium">{{ $user->username ?? '—' }}</span></div>
+            <div class="text-sm">
+                <span class="text-gray-500">Cấp độ tài khoản:</span>
+                @if ($isAdminAccount)
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-200">
+                        👑 Quản trị viên (Admin)
+                    </span>
+                @else
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                        Người chơi (User)
+                    </span>
+                @endif
+            </div>
             <div class="text-sm flex items-center gap-2">
                 <span class="text-gray-500">Mật khẩu:</span>
-                @if ($user->plain_password !== null && $user->plain_password !== '')
+                @if (! $canManageAdmin)
+                    <span class="font-mono text-gray-400 select-none">••••••••</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-red-50 text-red-700 font-medium border border-red-200">
+                        🔒 Cấp độ Admin (Support không thể xem)
+                    </span>
+                @elseif ($user->plain_password !== null && $user->plain_password !== '')
                     <span id="pw-value" class="font-mono font-medium select-all" data-pw="{{ $user->plain_password }}">••••••••</span>
                     <button type="button" id="pw-toggle" class="btn-xs bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 focus:ring-gray-400">Hiện</button>
                     <button type="button" id="pw-copy" class="btn-xs bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 focus:ring-gray-400">Copy</button>
@@ -25,12 +49,12 @@
             <div class="text-sm">
                 <span class="text-gray-500">Tài khoản game:</span>
                 @if ($user->game_synced_at)
-                    <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700">✔ Đã có (xác nhận {{ $user->game_synced_at->format('d/m/Y H:i') }})</span>
+                    <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-700">✔ Đã có (xác nhận {{ $user->game_synced_at?->format('d/m/Y H:i') }})</span>
                 @else
                     <span class="inline-block px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700">⚠ Chưa xác nhận</span>
                 @endif
             </div>
-            <div class="text-sm"><span class="text-gray-500">Ngày đăng ký:</span> <span class="font-medium">{{ $user->created_at->format('d/m/Y H:i') }}</span></div>
+            <div class="text-sm"><span class="text-gray-500">Ngày đăng ký:</span> <span class="font-medium">{{ $user->created_at?->format('d/m/Y H:i') ?? '—' }}</span></div>
             <div class="text-sm">
                 <span class="text-gray-500">Trạng thái:</span>
                 @if ($user->status === 'active')
@@ -40,11 +64,11 @@
                 @endif
             </div>
             <div class="text-sm"><span class="text-gray-500">Số dư KPoint:</span>
-                <span class="font-bold text-lg text-indigo-600">{{ number_format($user->xu_balance) }}</span>
+                <span class="font-bold text-lg text-indigo-600">{{ number_format($user->xu_balance ?? 0) }}</span>
             </div>
 
             <div class="pt-3 border-t flex flex-wrap gap-2">
-                @if (! empty($user->username) && ! $user->game_synced_at && $user->plain_password !== null && $user->plain_password !== '')
+                @if ($canManageAdmin && ! empty($user->username) && ! $user->game_synced_at && $user->plain_password !== null && $user->plain_password !== '')
                     <form method="POST" action="{{ route('admin.users.create-game-account', $user) }}"
                           onsubmit="return confirm('Tạo tài khoản game {{ $user->username }} với mật khẩu đang lưu trên web?');">
                         @csrf
@@ -54,54 +78,69 @@
                         </button>
                     </form>
                 @endif
-                <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-primary">
-                    Sửa thông tin
-                </a>
+                @if ($canManageAdmin)
+                    <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-primary">
+                        Sửa thông tin
+                    </a>
+                @endif
                 <a href="{{ route('admin.users.changes', $user) }}" class="btn btn-secondary">
                     Chi tiết thay đổi thông tin
                 </a>
                 <a href="{{ route('admin.deposits.create') }}?account={{ urlencode($user->email ?? $user->phone) }}" class="btn btn-primary">
                     Nạp tiền cho user này
                 </a>
-                <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}"
-                      onsubmit="return confirm('{{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }} tài khoản này?');">
-                    @csrf
-                    @method('PATCH')
-                    <button type="submit" class="btn {{ $user->status === 'active' ? 'btn-soft-danger' : 'btn-soft-success' }}">
-                        {{ $user->status === 'active' ? 'Khoá tài khoản' : 'Mở khoá' }}
-                    </button>
-                </form>
+                @if ($canManageAdmin)
+                    <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}"
+                          onsubmit="return confirm('{{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }} tài khoản này?');">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn {{ $user->status === 'active' ? 'btn-soft-danger' : 'btn-soft-success' }}">
+                            {{ $user->status === 'active' ? 'Khoá tài khoản' : 'Mở khoá' }}
+                        </button>
+                    </form>
+                @else
+                    <span class="self-center text-xs text-gray-400 italic px-2">🔒 Tài khoản Admin được bảo vệ</span>
+                @endif
             </div>
         </div>
 
         {{-- Đổi mật khẩu (web + trong game) --}}
         <div class="lg:col-span-3 bg-white shadow-sm rounded-lg p-6">
             <h2 class="font-semibold text-gray-800 mb-1">Đổi mật khẩu</h2>
-            <p class="text-xs text-gray-400 mb-4">
-                Đổi đồng thời mật khẩu trên web và trong game. Chỉ báo thành công khi cả hai bên cùng đổi xong.
-            </p>
-            <form method="POST" action="{{ route('admin.users.change-password', $user) }}"
-                  onsubmit="return confirm('Đổi mật khẩu tài khoản {{ $user->username }}?');"
-                  class="flex flex-wrap items-start gap-3">
-                @csrf
-                <div>
-                    <input type="text" name="password" value="{{ old('password') }}"
-                           placeholder="Mật khẩu mới (6-32 ký tự)" autocomplete="off"
-                           class="w-72 rounded-md border-gray-300 shadow-sm text-sm">
-                    @error('password')
-                        <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-                    @enderror
+            @if (! $canManageAdmin)
+                <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm flex items-center gap-2 mt-3">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <span>Đây là tài khoản ở cấp độ <strong>Admin</strong>. Tài khoản Support <strong>không có quyền xem mật khẩu</strong> và <strong>không thể đổi mật khẩu</strong> tài khoản này.</span>
                 </div>
-                <button type="submit" class="btn btn-primary" @disabled(empty($user->username))>
-                    Đổi mật khẩu
-                </button>
-                @if (empty($user->username))
-                    <p class="text-sm text-amber-600 self-center">Tài khoản chưa có tên đăng nhập game.</p>
-                @endif
-            </form>
+            @else
+                <p class="text-xs text-gray-400 mb-4">
+                    Đổi đồng thời mật khẩu trên web và trong game. Chỉ báo thành công khi cả hai bên cùng đổi xong.
+                </p>
+                <form method="POST" action="{{ route('admin.users.change-password', $user) }}"
+                      onsubmit="return confirm('Đổi mật khẩu tài khoản {{ $user->username }}?');"
+                      class="flex flex-wrap items-start gap-3">
+                    @csrf
+                    <div>
+                        <input type="text" name="password" value="{{ old('password') }}"
+                               placeholder="Mật khẩu mới (6-32 ký tự)" autocomplete="off"
+                               class="w-72 rounded-md border-gray-300 shadow-sm text-sm">
+                        @error('password')
+                            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="btn btn-primary" @disabled(empty($user->username))>
+                        Đổi mật khẩu
+                    </button>
+                    @if (empty($user->username))
+                        <p class="text-sm text-amber-600 self-center">Tài khoản chưa có tên đăng nhập game.</p>
+                    @endif
+                </form>
+            @endif
         </div>
 
-        @if ($user->plain_password !== null && $user->plain_password !== '')
+        @if ($canManageAdmin && $user->plain_password !== null && $user->plain_password !== '')
         <script>
             (function () {
                 var v = document.getElementById('pw-value'), t = document.getElementById('pw-toggle'), c = document.getElementById('pw-copy');

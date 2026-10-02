@@ -18,8 +18,13 @@ class DashboardController extends Controller
     /**
      * Hiển thị dashboard quản trị.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|\Illuminate\Http\RedirectResponse
     {
+        // Support không được xem báo cáo tổng hợp / dashboard tài chính
+        if ($request->user('admin')?->isSupport()) {
+            return redirect()->route('admin.users.index');
+        }
+
         $today = today();
         $yesterday = today()->subDay();
         $sevenDaysAgo = now()->subDays(6)->startOfDay();
@@ -130,18 +135,21 @@ class DashboardController extends Controller
 
         // 6. Dữ liệu biểu đồ 12 THÁNG QUA (tổng hợp cả năm)
         $yearStart = now()->subMonths(11)->startOfMonth();
+        $monthFormat = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', created_at)"
+            : 'DATE_FORMAT(created_at, "%Y-%m")';
 
         $monthlyRevenues = Deposit::query()
             ->where('status', 'completed')
             ->where('created_at', '>=', $yearStart)
-            ->selectRaw('DATE_FORMAT(created_at, "%Y-%m") as m, SUM(amount) as total')
+            ->selectRaw("{$monthFormat} as m, SUM(amount) as total")
             ->groupBy('m')
             ->pluck('total', 'm');
 
         $monthlyUsers = User::query()
             ->where('role', 'user')
             ->where('created_at', '>=', $yearStart)
-            ->selectRaw('DATE_FORMAT(created_at, "%Y-%m") as m, COUNT(*) as total')
+            ->selectRaw("{$monthFormat} as m, COUNT(*) as total")
             ->groupBy('m')
             ->pluck('total', 'm');
 

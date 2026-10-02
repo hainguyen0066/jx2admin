@@ -1,13 +1,6 @@
 <x-admin-layout>
     <x-slot name="header">Cấu hình hệ thống</x-slot>
 
-    {{-- Flash --}}
-    @if (session('status'))
-        <div class="mb-4 p-3 bg-green-50 border border-green-200 rounded text-green-700 text-sm">{{ session('status') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">{{ session('error') }}</div>
-    @endif
     @if ($errors->any())
         <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded text-red-700 text-sm">
             <p class="font-medium mb-1">Chưa lưu được, vui lòng kiểm tra lại:</p>

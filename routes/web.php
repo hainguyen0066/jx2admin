@@ -77,18 +77,26 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('blocks', BlockController::class)->except(['show']);
 
-        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
-
-        Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
-        Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
-        Route::post('settings/maintenance', [SettingController::class, 'toggleMaintenance'])->name('settings.maintenance');
-        Route::post('settings/deposit', [SettingController::class, 'toggleDeposit'])->name('settings.deposit');
-        Route::post('settings/whitelist', [SettingController::class, 'saveWhitelist'])->name('settings.whitelist');
-        Route::post('settings/clear-cache', [SettingController::class, 'clearCache'])->name('settings.cache.clear');
-        Route::post('settings/change-password', [SettingController::class, 'changePassword'])->name('settings.change-password');
-
         Route::get('media', [MediaController::class, 'index'])->name('media.index');
         Route::post('media', [MediaController::class, 'store'])->name('media.store');
         Route::delete('media', [MediaController::class, 'destroy'])->name('media.destroy');
+
+        // Các chức năng chỉ dành riêng cho Quản trị viên cấp cao (Admin) — Chặn Support truy cập
+        Route::middleware('admin.role')->group(function () {
+            // Báo cáo tổng hợp & doanh thu
+            Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+
+            // Quản lý tài khoản Quản trị & Support
+            Route::resource('admins', \App\Http\Controllers\Admin\AdminManageController::class)->except(['show']);
+
+            // Cấu hình hệ thống
+            Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
+            Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+            Route::post('settings/maintenance', [SettingController::class, 'toggleMaintenance'])->name('settings.maintenance');
+            Route::post('settings/deposit', [SettingController::class, 'toggleDeposit'])->name('settings.deposit');
+            Route::post('settings/whitelist', [SettingController::class, 'saveWhitelist'])->name('settings.whitelist');
+            Route::post('settings/clear-cache', [SettingController::class, 'clearCache'])->name('settings.cache.clear');
+            Route::post('settings/change-password', [SettingController::class, 'changePassword'])->name('settings.change-password');
+        });
     });
 });
