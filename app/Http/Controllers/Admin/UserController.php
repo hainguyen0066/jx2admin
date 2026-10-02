@@ -369,14 +369,17 @@ class UserController extends Controller
      * Khác trang đổi mật khẩu phía người chơi: admin không phải nhập mật khẩu cũ.
      * Chỉ báo thành công khi CẢ hai bên cùng đổi xong.
      */
-    public function changePassword(Request $request, User $user, GameApiService $gameApi): RedirectResponse
+    public function changePassword(Request $request, User $user, GameApiService $gameApi): RedirectResponse|JsonResponse
     {
         // Chặn Support đổi mật khẩu tài khoản cấp Admin
         if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Tài khoản này ở cấp độ Admin. Support không thể đổi mật khẩu.'], 403);
+            }
             return back()->with('error', 'Tài khoản này ở cấp độ Admin. Support không thể đổi mật khẩu.');
         }
 
-        $request->validate([
+        $validator = validator($request->all(), [
             'password' => ['required', 'string', 'min:6', 'max:32'],
         ], [
             'password.required' => 'Vui lòng nhập mật khẩu mới.',
@@ -384,7 +387,17 @@ class UserController extends Controller
             'password.max'      => 'Mật khẩu tối đa 32 ký tự.',
         ]);
 
+        if ($validator->fails()) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+            }
+            return back()->withErrors($validator)->withInput();
+        }
+
         if (empty($user->username)) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Tài khoản này chưa có tên đăng nhập game, không thể đổi mật khẩu.'], 422);
+            }
             return back()->with('error', 'Tài khoản này chưa có tên đăng nhập game, không thể đổi mật khẩu.');
         }
 
@@ -394,7 +407,11 @@ class UserController extends Controller
         //    kiểm tra trước, chưa có thì TẠO MỚI bằng mật khẩu này thay vì đổi.
         $check = $gameApi->checkExists($user->username);
         if (! $check['ok']) {
-            return back()->with('error', 'Không kiểm tra được tài khoản game: ' . $check['message']);
+            $msg = 'Không kiểm tra được tài khoản game: ' . $check['message'];
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
         }
 
         $createdInGame = false;
@@ -406,7 +423,11 @@ class UserController extends Controller
         }
 
         if (! $result['ok']) {
-            return back()->with('error', 'Đổi mật khẩu thất bại: ' . $result['message']);
+            $msg = 'Đổi mật khẩu thất bại: ' . $result['message'];
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
         }
 
         // 2. Game đã đổi xong thì mới ghi mật khẩu mới xuống web.
@@ -418,13 +439,26 @@ class UserController extends Controller
             ])->save();
         } catch (\Throwable $e) {
             Log::error('admin changePassword: đã đổi trong game nhưng lỗi khi lưu web — ' . $e->getMessage());
-
-            return back()->with('error', 'Mật khẩu trong game đã đổi nhưng chưa lưu được trên web, vui lòng thử lại.');
+            $msg = 'Mật khẩu trong game đã đổi nhưng chưa lưu được trên web, vui lòng thử lại.';
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $msg], 500);
+            }
+            return back()->with('error', $msg);
         }
 
-        return back()->with('status', $createdInGame
+        $successMsg = $createdInGame
             ? "Tài khoản {$user->username} chưa có trong game — đã tạo mới trong game và lưu mật khẩu trên web."
-            : "Đã đổi mật khẩu tài khoản {$user->username} (cả web và trong game).");
+            : "Đã đổi mật khẩu tài khoản {$user->username} (cả web và trong game).";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success'        => true,
+                'message'        => $successMsg,
+                'plain_password' => $request->input('password'),
+            ]);
+        }
+
+        return back()->with('status', $successMsg);
     }
 
     /**
