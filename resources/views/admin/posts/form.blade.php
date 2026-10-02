@@ -88,8 +88,16 @@
                                value="{{ old('published_at', $post->published_at?->format('Y-m-d\TH:i')) }}"
                                class="w-full rounded-md border-gray-300 shadow-sm text-sm">
                     </div>
-                    {{-- Ghim bài viết --}}
-                    @php $isPinnedVal = (bool) old('is_pinned', old('is_featured', $post->is_pinned || $post->is_featured)); @endphp
+                    {{-- Bài viết nổi bật (giữ nguyên như cũ) --}}
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="hidden" name="is_featured" value="0">
+                        <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $post->is_featured))
+                               class="rounded border-gray-300">
+                        Bài viết nổi bật
+                    </label>
+
+                    {{-- Ghim bài viết lên đầu (tính năng mới) --}}
+                    @php $isPinnedVal = (bool) old('is_pinned', $post->is_pinned); @endphp
                     <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-lg">
                         <label class="flex items-start gap-2.5 cursor-pointer">
                             <input type="hidden" name="is_pinned" value="0">

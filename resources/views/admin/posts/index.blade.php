@@ -17,10 +17,10 @@
                 <option value="published" @selected(request('status') === 'published')>Đã đăng</option>
                 <option value="draft" @selected(request('status') === 'draft')>Nháp</option>
             </select>
-            <select name="featured" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="pinned" class="rounded-md border-gray-300 shadow-sm text-sm">
                 <option value="">Ghim bài: Tất cả</option>
-                <option value="1" @selected(request('featured') === '1')>📌 Chỉ bài đã ghim</option>
-                <option value="0" @selected(request('featured') === '0')>Chưa ghim</option>
+                <option value="1" @selected(request('pinned') === '1')>📌 Chỉ bài đã ghim</option>
+                <option value="0" @selected(request('pinned') === '0')>Chưa ghim</option>
             </select>
             <button type="submit" class="btn btn-dark">Lọc</button>
         </form>
@@ -45,7 +45,7 @@
             </thead>
             <tbody class="divide-y">
                 @forelse ($posts as $post)
-                    @php $isPinned = $post->is_pinned || $post->is_featured; @endphp
+                    @php $isPinned = (bool) $post->is_pinned; @endphp
                     <tr class="{{ $isPinned ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-gray-50' }} transition-colors">
                         <td class="px-5 py-3">
                             @if ($post->thumbnail)
@@ -60,6 +60,11 @@
                             @if ($isPinned)
                                 <span class="ml-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 shadow-xs">
                                     📌 Đã ghim
+                                </span>
+                            @endif
+                            @if ($post->is_featured)
+                                <span class="ml-1 inline-block px-1.5 py-0.5 rounded text-xs bg-amber-100 text-amber-700">
+                                    Nổi bật
                                 </span>
                             @endif
                         </td>

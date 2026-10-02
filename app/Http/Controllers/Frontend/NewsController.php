@@ -31,7 +31,6 @@ class NewsController extends Controller
                 $query->where('title', 'like', '%' . $request->string('q') . '%');
             })
             ->orderByDesc('is_pinned')
-            ->orderByDesc('is_featured')
             ->latest('published_at')
             ->paginate(10)
             ->withQueryString();

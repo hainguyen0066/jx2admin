@@ -47,9 +47,7 @@ class DashboardController extends Controller
 
         // 3. Bài viết & Ghim
         $totalPosts = Post::query()->count();
-        $pinnedPosts = Post::query()->where(function ($q) {
-            $q->where('is_pinned', true)->orWhere('is_featured', true);
-        })->count();
+        $pinnedPosts = Post::query()->where('is_pinned', true)->count();
 
         // 4. Dữ liệu biểu đồ TẤT CẢ CÁC NGÀY TRONG THÁNG (vd: 30 ngày của Tháng 9)
         $selectedMonth = (string) $request->query('month', now()->format('Y-m'));
