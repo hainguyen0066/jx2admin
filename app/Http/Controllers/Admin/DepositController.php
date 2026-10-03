@@ -30,6 +30,9 @@ class DepositController extends Controller
      */
     public function index(Request $request): View
     {
+        $status = $request->query('status', 'completed');
+        $method = $request->query('method');
+
         $deposits = Deposit::query()
             ->with(['user', 'processedBy'])
             ->when($request->filled('from'), function ($query) use ($request) {
@@ -38,11 +41,14 @@ class DepositController extends Controller
             ->when($request->filled('to'), function ($query) use ($request) {
                 $query->whereDate('created_at', '<=', $request->date('to'));
             })
-            ->when($request->filled('method'), function ($query) use ($request) {
-                $query->where('method', $request->string('method'));
+            ->when($method && $method !== 'all', function ($query) use ($method) {
+                $query->where('method', $method);
+            }, function ($query) {
+                // Mặc định luôn loại bỏ CTV vì không phải doanh thu
+                $query->where('method', '!=', 'ctv');
             })
-            ->when($request->filled('status'), function ($query) use ($request) {
-                $query->where('status', $request->string('status'));
+            ->when($status && $status !== 'all', function ($query) use ($status) {
+                $query->where('status', $status);
             })
             ->when($request->filled('q'), function ($query) use ($request) {
                 $query->where('account', 'like', '%' . $request->string('q') . '%');
@@ -51,7 +57,19 @@ class DepositController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.deposits.index', compact('deposits'));
+        // Danh sách phương thức nạp doanh thu (bỏ CTV ra)
+        $revenueMethods = array_filter(
+            Deposit::METHODS,
+            fn ($k) => $k !== 'ctv',
+            ARRAY_FILTER_USE_KEY
+        );
+
+        return view('admin.deposits.index', [
+            'deposits' => $deposits,
+            'status' => $status,
+            'method' => $method,
+            'methods' => $revenueMethods,
+        ]);
     }
 
     /**

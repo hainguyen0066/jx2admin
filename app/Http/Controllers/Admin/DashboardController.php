@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -45,6 +46,14 @@ class DashboardController extends Controller
         $last7DaysRevenue = (clone $completedDepositQuery)->where('created_at', '>=', $sevenDaysAgo)->sum('amount');
         $thisMonthRevenue = (clone $completedDepositQuery)->where('created_at', '>=', $startOfMonth)->sum('amount');
         $totalRevenue = (clone $completedDepositQuery)->sum('amount');
+
+        // Thống kê KPoint tương ứng đã phát hành
+        $pointExpr = DB::raw('CASE WHEN amount_received > 0 THEN amount_received ELSE FLOOR(amount * 9 / 1000) END');
+        $todayPoints = (int) (clone $completedDepositQuery)->whereDate('created_at', $today)->sum($pointExpr);
+        $yesterdayPoints = (int) (clone $completedDepositQuery)->whereDate('created_at', $yesterday)->sum($pointExpr);
+        $last7DaysPoints = (int) (clone $completedDepositQuery)->where('created_at', '>=', $sevenDaysAgo)->sum($pointExpr);
+        $thisMonthPoints = (int) (clone $completedDepositQuery)->where('created_at', '>=', $startOfMonth)->sum($pointExpr);
+        $totalPoints = (int) (clone $completedDepositQuery)->sum($pointExpr);
 
         $todayDepositsCount = (clone $completedDepositQuery)->whereDate('created_at', $today)->count();
         $thisMonthDepositsCount = (clone $completedDepositQuery)->where('created_at', '>=', $startOfMonth)->count();
@@ -95,6 +104,7 @@ class DashboardController extends Controller
         }
 
         $selectedMonthRevenue = (int) $dailyRevenuesInMonth->sum();
+        $selectedMonthPoints = (int) (clone $completedDepositQuery)->whereBetween('created_at', [$monthStart, $monthEnd])->sum($pointExpr);
         $selectedMonthUsers = (int) $dailyUsersInMonth->sum();
 
         // Danh sách các tháng để chọn lọc trong dropdown (12 tháng gần nhất)
@@ -195,6 +205,11 @@ class DashboardController extends Controller
             'last7DaysRevenue' => $last7DaysRevenue,
             'thisMonthRevenue' => $thisMonthRevenue,
             'totalRevenue' => $totalRevenue,
+            'todayPoints' => $todayPoints,
+            'yesterdayPoints' => $yesterdayPoints,
+            'last7DaysPoints' => $last7DaysPoints,
+            'thisMonthPoints' => $thisMonthPoints,
+            'totalPoints' => $totalPoints,
             'todayDepositsCount' => $todayDepositsCount,
             'thisMonthDepositsCount' => $thisMonthDepositsCount,
             'totalDepositsCount' => $totalDepositsCount,
@@ -209,6 +224,7 @@ class DashboardController extends Controller
             'daysInMonth' => $daysInMonth,
             'availableMonths' => $availableMonths,
             'selectedMonthRevenue' => $selectedMonthRevenue,
+            'selectedMonthPoints' => $selectedMonthPoints,
             'selectedMonthUsers' => $selectedMonthUsers,
             'chartMonthDaysLabels' => $chartMonthDaysLabels,
             'chartMonthDaysRevenue' => $chartMonthDaysRevenue,
