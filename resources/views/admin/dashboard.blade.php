@@ -19,7 +19,8 @@
                 <div class="flex items-start justify-between">
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wider text-gray-400">Doanh thu hôm nay</p>
-                        <p class="text-2xl font-bold text-emerald-600 mt-1">{{ number_format($todayRevenue) }} đ</p>
+                        <p class="text-2xl font-bold text-emerald-600 mt-1">{{ number_format($todayRevenue) }} VNĐ</p>
+                        <p class="text-xs font-medium text-emerald-700/80 mt-1">(~ {{ number_format($todayPoints) }} KPoint)</p>
                     </div>
                     <div class="p-2.5 rounded-lg bg-emerald-50 text-emerald-600">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -28,7 +29,7 @@
                     </div>
                 </div>
                 <div class="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between text-xs text-gray-500">
-                    <span>Hôm qua: <strong class="text-gray-700">{{ number_format($yesterdayRevenue) }} đ</strong></span>
+                    <span>Hôm qua: <strong class="text-gray-700">{{ number_format($yesterdayRevenue) }} VNĐ</strong> <span class="text-gray-400 text-[11px]">(~{{ number_format($yesterdayPoints) }} KPoint)</span></span>
                     <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">{{ $todayDepositsCount }} lượt nạp</span>
                 </div>
             </div>
@@ -38,7 +39,8 @@
                 <div class="flex items-start justify-between">
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wider text-gray-400">Doanh thu 7 ngày qua</p>
-                        <p class="text-2xl font-bold text-indigo-600 mt-1">{{ number_format($last7DaysRevenue) }} đ</p>
+                        <p class="text-2xl font-bold text-indigo-600 mt-1">{{ number_format($last7DaysRevenue) }} VNĐ</p>
+                        <p class="text-xs font-medium text-indigo-700/80 mt-1">(~ {{ number_format($last7DaysPoints) }} KPoint)</p>
                     </div>
                     <div class="p-2.5 rounded-lg bg-indigo-50 text-indigo-600">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -57,7 +59,8 @@
                 <div class="flex items-start justify-between">
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wider text-gray-400">Doanh thu tháng này</p>
-                        <p class="text-2xl font-bold text-blue-600 mt-1">{{ number_format($thisMonthRevenue) }} đ</p>
+                        <p class="text-2xl font-bold text-blue-600 mt-1">{{ number_format($thisMonthRevenue) }} VNĐ</p>
+                        <p class="text-xs font-medium text-blue-700/80 mt-1">(~ {{ number_format($thisMonthPoints) }} KPoint)</p>
                     </div>
                     <div class="p-2.5 rounded-lg bg-blue-50 text-blue-600">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -76,7 +79,8 @@
                 <div class="flex items-start justify-between">
                     <div>
                         <p class="text-xs font-medium uppercase tracking-wider text-gray-400">Tổng doanh thu toàn hệ thống</p>
-                        <p class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($totalRevenue) }} đ</p>
+                        <p class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($totalRevenue) }} VNĐ</p>
+                        <p class="text-xs font-medium text-purple-700/80 mt-1">(~ {{ number_format($totalPoints) }} KPoint)</p>
                     </div>
                     <div class="p-2.5 rounded-lg bg-purple-50 text-purple-600">
                         <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
@@ -210,7 +214,7 @@
 
         <div class="flex items-center gap-3 flex-wrap">
             <span class="inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg font-semibold">
-                Doanh thu: {{ number_format($selectedMonthRevenue) }} đ
+                Doanh thu: {{ number_format($selectedMonthRevenue) }} VNĐ <span class="text-emerald-600/80 font-normal">(~ {{ number_format($selectedMonthPoints) }} KPoint)</span>
             </span>
             <span class="inline-flex items-center gap-1.5 text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg font-semibold">
                 Account mới: {{ number_format($selectedMonthUsers) }} user
@@ -368,7 +372,7 @@
                                 <div class="font-medium text-gray-800">{{ $deposit->account }}</div>
                                 <div class="text-xs text-gray-400">{{ \App\Models\Deposit::METHODS[$deposit->method] ?? $deposit->method }}</div>
                             </td>
-                            <td class="px-4 py-3 text-right font-medium text-emerald-600 whitespace-nowrap">{{ number_format($deposit->amount) }} đ</td>
+                            <td class="px-4 py-3 text-right font-medium text-emerald-600 whitespace-nowrap">{{ number_format($deposit->amount) }} VNĐ</td>
                             <td class="px-4 py-3 text-right text-gray-700 whitespace-nowrap">{{ number_format($deposit->amount_received) }}</td>
                             <td class="px-4 py-3">
                                 <x-deposit-status :status="$deposit->status" />
@@ -499,7 +503,7 @@
                             tooltip: {
                                 callbacks: {
                                     label: function(context) {
-                                        return 'Doanh thu: ' + Number(context.raw).toLocaleString('vi-VN') + ' đ';
+                                        return 'Doanh thu: ' + Number(context.raw).toLocaleString('vi-VN') + ' VNĐ';
                                     }
                                 }
                             }
@@ -512,7 +516,7 @@
                                     callback: function(val) {
                                         if (val >= 1000000) return (val / 1000000).toLocaleString('vi-VN') + ' tr';
                                         if (val >= 1000) return (val / 1000).toLocaleString('vi-VN') + ' k';
-                                        return val + ' đ';
+                                        return val + ' VNĐ';
                                     }
                                 }
                             },

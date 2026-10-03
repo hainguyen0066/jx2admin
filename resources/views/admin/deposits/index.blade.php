@@ -8,15 +8,15 @@
             <input type="date" name="to" value="{{ request('to') }}" class="rounded-md border-gray-300 shadow-sm text-sm">
             <select name="method" class="rounded-md border-gray-300 shadow-sm text-sm">
                 <option value="">Tất cả phương thức</option>
-                @foreach (\App\Models\Deposit::METHODS as $value => $label)
-                    <option value="{{ $value }}" @selected(request('method') === $value)>{{ $label }}</option>
+                @foreach ($methods as $value => $label)
+                    <option value="{{ $value }}" @selected($method === $value)>{{ $label }}</option>
                 @endforeach
             </select>
             <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm">
-                <option value="">Tất cả trạng thái</option>
-                <option value="completed" @selected(request('status') === 'completed')>Hoàn tất</option>
-                <option value="pending" @selected(request('status') === 'pending')>Chờ xử lý</option>
-                <option value="failed" @selected(request('status') === 'failed')>Thất bại</option>
+                <option value="completed" @selected($status === 'completed')>Hoàn tất</option>
+                <option value="all" @selected($status === 'all')>Tất cả trạng thái</option>
+                <option value="pending" @selected($status === 'pending')>Chờ xử lý</option>
+                <option value="failed" @selected($status === 'failed')>Thất bại</option>
             </select>
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Tài khoản..."
                    class="rounded-md border-gray-300 shadow-sm text-sm w-40">
@@ -62,7 +62,7 @@
                         </td>
                         <td class="px-4 py-3">{{ \App\Models\Deposit::TYPES[$deposit->type] ?? $deposit->type }}</td>
                         <td class="px-4 py-3">{{ \App\Models\Deposit::METHODS[$deposit->method] ?? $deposit->method }}</td>
-                        <td class="px-4 py-3 text-right">{{ number_format($deposit->amount) }} đ</td>
+                        <td class="px-4 py-3 text-right font-medium text-emerald-600">{{ number_format($deposit->amount) }} VNĐ</td>
                         <td class="px-4 py-3 text-right">{{ $deposit->promotion_percent }}%</td>
                         <td class="px-4 py-3 text-right font-medium">{{ number_format($deposit->amount_received) }}</td>
                         <td class="px-4 py-3 text-gray-500 max-w-[180px] truncate" title="{{ $deposit->note }}">{{ $deposit->note ?? '—' }}</td>
