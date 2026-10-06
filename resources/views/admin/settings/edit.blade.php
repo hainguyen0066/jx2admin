@@ -699,6 +699,39 @@
                 </div>
             </div>
 
+            <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+                <h2 class="font-semibold text-gray-800 text-base mb-1">API báo cáo đại lý</h2>
+                <p class="text-xs text-gray-400 mb-4">
+                    Trang <strong>Báo cáo đại lý</strong> lấy số liệu từ cổng đại lý qua API này.
+                    Token là <code>REPORT_API_TOKEN</code> bên cổng đại lý, và IP server admin phải nằm trong <code>REPORT_API_ALLOWED_IPS</code> bên đó.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Base URL cổng đại lý</label>
+                        <input type="text" name="settings[agency_report_base_url]"
+                               value="{{ old('settings.agency_report_base_url', $s->get('agency_report_base_url', '')) }}"
+                               class="w-full rounded-md border-gray-300 shadow-sm text-sm"
+                               placeholder="https://agency.tinhtrongthienha.vn">
+                        <p class="text-xs text-gray-400 mt-1">Chỉ tên miền, không có dấu / ở cuối.</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Token</label>
+                        @include('admin.settings._password_field', [
+                            'id'    => 'f-agency-report-token',
+                            'name'  => 'settings[agency_report_token]',
+                            'value' => old('settings.agency_report_token', $s->get('agency_report_token', '')),
+                        ])
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Mã game của website</label>
+                        <input type="text" name="settings[agency_report_game_code]"
+                               value="{{ old('settings.agency_report_game_code', $s->get('agency_report_game_code', 'TTTH')) }}"
+                               class="w-full rounded-md border-gray-300 shadow-sm text-sm" placeholder="TTTH">
+                        <p class="text-xs text-gray-400 mt-1">Cột "KPoint đã nạp" ở trang Người dùng cộng KPoint đại lý đã nạp vào TK game thuộc game này.</p>
+                    </div>
+                </div>
+            </div>
+
             <button type="submit"
                     class="btn btn-primary">
                 Lưu cấu hình

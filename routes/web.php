@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DepositPackageController;
 use App\Http\Controllers\Admin\KnbExchangeController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PostController;
+use App\Http\Controllers\Admin\AgencyReportController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SliderController;
@@ -85,6 +86,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('admin.role')->group(function () {
             // Báo cáo tổng hợp & doanh thu
             Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+            // Báo cáo đại lý — số liệu lấy từ API báo cáo của cổng đại lý (agency-v2)
+            Route::get('agency-reports', [AgencyReportController::class, 'index'])->name('agency-reports.index');
 
             // Quản lý tài khoản Quản trị & Support
             Route::resource('admins', \App\Http\Controllers\Admin\AdminManageController::class)->except(['show']);

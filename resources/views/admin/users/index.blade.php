@@ -236,6 +236,12 @@
                         <th class="px-5 py-3">Mật khẩu</th>
                         <th class="px-5 py-3">SĐT</th>
                         <th class="px-5 py-3 text-right">Số dư KPoint</th>
+                        <th class="px-5 py-3 text-right whitespace-nowrap">
+                            <span title="KPoint nạp trên web (đơn nạp hoàn tất, gồm CTV) + KPoint đại lý đã dùng nạp KNB vào TK game">KPoint đã nạp</span>
+                            @unless ($agencyKpoint['ok'])
+                                <span class="text-amber-500 cursor-help" title="Chưa lấy được số của đại lý: {{ $agencyKpoint['message'] }} — cột đang chỉ tính phần nạp trên web.">⚠</span>
+                            @endunless
+                        </th>
                         <th class="px-5 py-3">Ngày đăng ký</th>
                         <th class="px-5 py-3">TK game</th>
                         <th class="px-5 py-3">Trạng thái</th>
@@ -322,6 +328,18 @@
 
                             <td class="px-5 py-3 text-gray-500">{{ $user->phone ?? '—' }}</td>
                             <td class="px-5 py-3 text-right font-medium">{{ number_format($user->xu_balance ?? 0) }}</td>
+                            @php
+                                $webKpoint = (int) $user->web_kpoint;
+                                $agencyRow = $agencyKpoint['data'][mb_strtolower((string) $user->username)] ?? null;
+                                $agencyKp = (int) ($agencyRow['kpoint_amount'] ?? 0);
+                            @endphp
+                            <td class="px-5 py-3 text-right whitespace-nowrap"
+                                title="Web: {{ number_format($webKpoint) }}{{ $agencyKpoint['ok'] ? ' · Đại lý: ' . number_format($agencyKp) . ' (' . ($agencyRow['count'] ?? 0) . ' GD, ' . number_format($agencyRow['knb_amount'] ?? 0) . ' KNB)' : ' · Đại lý: chưa lấy được' }}">
+                                <span class="font-medium {{ $webKpoint + $agencyKp ? 'text-gray-900' : 'text-gray-400' }}">{{ number_format($webKpoint + $agencyKp) }}</span>
+                                @if ($agencyKp)
+                                    <span class="block text-xs text-gray-400">đại lý {{ number_format($agencyKp) }}</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-3 text-gray-500">{{ $user->created_at->format('d/m/Y') }}</td>
                             <td class="px-5 py-3 whitespace-nowrap">
                                 @if ($user->game_synced_at)
@@ -355,7 +373,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="px-5 py-6 text-center text-gray-400">Không tìm thấy người dùng nào.</td></tr>
+                        <tr><td colspan="11" class="px-5 py-6 text-center text-gray-400">Không tìm thấy người dùng nào.</td></tr>
                     @endforelse
                 </tbody>
             </table>

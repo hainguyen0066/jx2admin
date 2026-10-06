@@ -43,6 +43,7 @@ class SettingController extends Controller
             'settings.*'             => ['nullable', 'string', 'max:5000'],
             'settings.vnpay_url'         => ['nullable', 'string', $this->urlRule('Payment URL')],
             'settings.vnpay_return_url'  => ['nullable', 'string', $this->urlRule('Return URL')],
+            'settings.agency_report_base_url' => ['nullable', 'string', $this->urlRule('Base URL cổng đại lý')],
             'settings.download_appstore' => ['nullable', 'string', $this->urlRule('Link App Store', false)],
             'settings.download_ggplay'   => ['nullable', 'string', $this->urlRule('Link Google Play')],
             'settings.download_apk'      => ['nullable', 'string', $this->urlRule('Link tải APK')],

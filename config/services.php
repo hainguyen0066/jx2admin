@@ -87,4 +87,10 @@ return [
         'timeout' => 10,
     ],
 
+    // API báo cáo của cổng đại lý (volam-laravel-agency-v2). Setting trong DB ghi đè các giá trị này.
+    'agency_report' => [
+        'base_url' => env('AGENCY_REPORT_BASE_URL', ''),
+        'token' => env('AGENCY_REPORT_TOKEN', ''),
+    ],
+
 ];

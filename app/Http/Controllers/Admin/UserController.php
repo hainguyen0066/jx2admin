@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AgencyReportService;
 use App\Services\GameApiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -51,7 +52,7 @@ class UserController extends Controller
     /**
      * Danh sách user, tìm theo username/tên/email/SĐT, lọc theo trạng thái + TK game.
      */
-    public function index(Request $request): View
+    public function index(Request $request, AgencyReportService $agencyReports): View
     {
         $isSupport = $request->user('admin')?->isSupport();
 
@@ -75,9 +76,14 @@ class UserController extends Controller
             })
             ->when($request->input('game') === 'none', fn ($q) => $q->whereNull('game_synced_at'))
             ->when($request->input('game') === 'ok',   fn ($q) => $q->whereNotNull('game_synced_at'))
+            // KPoint đã nạp trên web: đơn nạp KPoint hoàn tất (gồm cả CTV).
+            ->withSum(['deposits as web_kpoint' => fn ($q) => $q->where('status', 'completed')->where('type', 'xu')], 'amount_received')
             ->orderByDesc('id') // người dùng mới nhất lên đầu
             ->paginate(20)
             ->withQueryString();
+
+        // KPoint đại lý đã nạp vào TK game của các user trong trang (một lệnh gọi agency-v2).
+        $agencyKpoint = $agencyReports->accounts($users->pluck('username')->filter()->all());
 
         $statsQuery = User::query()
             ->when($isSupport, fn ($q) => $q->where('role', '!=', 'admin'));
@@ -87,7 +93,7 @@ class UserController extends Controller
             'none'  => (clone $statsQuery)->whereNull('game_synced_at')->count(),
         ];
 
-        return view('admin.users.index', compact('users', 'gameStats'));
+        return view('admin.users.index', compact('users', 'gameStats', 'agencyKpoint'));
     }
 
     /** Mỗi lần bấm "Check khoản Ingame" xử lý tối đa bấy nhiêu user (mỗi request API ~10s timeout). */
