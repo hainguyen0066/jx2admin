@@ -727,7 +727,7 @@
                         <input type="text" name="settings[agency_report_game_code]"
                                value="{{ old('settings.agency_report_game_code', $s->get('agency_report_game_code', 'TTTH')) }}"
                                class="w-full rounded-md border-gray-300 shadow-sm text-sm" placeholder="TTTH">
-                        <p class="text-xs text-gray-400 mt-1">Cột "KPoint đã nạp" ở trang Người dùng cộng KPoint đại lý đã nạp vào TK game thuộc game này.</p>
+                        <p class="text-xs text-gray-400 mt-1">Cột "KNB đã nạp" ở trang Người dùng cộng KNB đại lý đã nạp vào TK game thuộc game này.</p>
                     </div>
                 </div>
             </div>

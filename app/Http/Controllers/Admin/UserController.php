@@ -76,6 +76,9 @@ class UserController extends Controller
             })
             ->when($request->input('game') === 'none', fn ($q) => $q->whereNull('game_synced_at'))
             ->when($request->input('game') === 'ok',   fn ($q) => $q->whereNotNull('game_synced_at'))
+            // KNB đã nạp trên web: KNB đổi từ Point (knb_exchanges) + nạp vàng admin (deposits type gold)
+            ->withSum(['knbExchanges as web_exchanged_knb' => fn ($q) => $q->where('status', 'completed')], 'knb_amount')
+            ->withSum(['deposits as web_direct_gold' => fn ($q) => $q->where('status', 'completed')->where('type', 'gold')], 'amount_received')
             // KPoint đã nạp trên web: đơn nạp KPoint hoàn tất (gồm cả CTV).
             ->withSum(['deposits as web_kpoint' => fn ($q) => $q->where('status', 'completed')->where('type', 'xu')], 'amount_received')
             ->orderByDesc('id') // người dùng mới nhất lên đầu
@@ -245,10 +248,10 @@ class UserController extends Controller
             ->with('status', "Đã tạo tài khoản {$user->username} (cả web và trong game).");
     }
 
-    public function show(Request $request, User $user): View|RedirectResponse
+    public function show(Request $request, User $user, AgencyReportService $agencyReports): View|RedirectResponse
     {
         // Support hoàn toàn không được xem thông tin tài khoản cấp độ Admin
-        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+        if ($user->role === 'admin' && $request->user('admin')?->isSupport()) {
             return redirect()->route('admin.users.index')
                 ->with('error', 'Bạn không có quyền xem thông tin tài khoản này.');
         }
@@ -258,7 +261,42 @@ class UserController extends Controller
             ->latest()
             ->paginate(20);
 
-        return view('admin.users.show', compact('user', 'deposits'));
+        // KNB nạp từ web: Đổi từ Point (knb_exchanges) + nạp vàng admin (deposits type gold)
+        $webExchangedKnb = (int) $user->knbExchanges()->where('status', 'completed')->sum('knb_amount');
+        $webDirectGold   = (int) $user->deposits()->where('status', 'completed')->where('type', 'gold')->sum('amount_received');
+        $webKnb          = $webExchangedKnb + $webDirectGold;
+
+        // KNB từ đại lý:
+        $agencyKnb     = 0;
+        $agencyCount   = 0;
+        $agencyOk      = false;
+        $agencyMessage = null;
+
+        if (! empty($user->username)) {
+            $agencyRes     = $agencyReports->accounts([$user->username]);
+            $agencyOk      = (bool) ($agencyRes['ok'] ?? false);
+            $agencyMessage = $agencyRes['message'] ?? null;
+            $agencyRow     = $agencyRes['data'][mb_strtolower((string) $user->username)] ?? null;
+            if ($agencyRow) {
+                $agencyKnb   = (int) ($agencyRow['knb_amount'] ?? 0);
+                $agencyCount = (int) ($agencyRow['count'] ?? 0);
+            }
+        }
+
+        $totalKnb = $webKnb + $agencyKnb;
+
+        $knbStats = [
+            'total'         => $totalKnb,
+            'web'           => $webKnb,
+            'web_exchange'  => $webExchangedKnb,
+            'web_gold'      => $webDirectGold,
+            'agency'        => $agencyKnb,
+            'agency_count'  => $agencyCount,
+            'agency_ok'     => $agencyOk,
+            'agency_msg'    => $agencyMessage,
+        ];
+
+        return view('admin.users.show', compact('user', 'deposits', 'knbStats'));
     }
 
     /**

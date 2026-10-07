@@ -104,40 +104,110 @@
             </div>
         </div>
 
-        {{-- Đổi mật khẩu (web + trong game) --}}
-        <div class="lg:col-span-3 bg-white shadow-sm rounded-lg p-6">
-            <h2 class="font-semibold text-gray-800 mb-1">Đổi mật khẩu</h2>
-            @if (! $canManageAdmin)
-                <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm flex items-center gap-2 mt-3">
-                    <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    <span>Đây là tài khoản ở cấp độ <strong>Admin</strong>. Tài khoản Support <strong>không có quyền xem mật khẩu</strong> và <strong>không thể đổi mật khẩu</strong> tài khoản này.</span>
-                </div>
-            @else
-                <p class="text-xs text-gray-400 mb-4">
-                    Đổi đồng thời mật khẩu trên web và trong game. Chỉ báo thành công khi cả hai bên cùng đổi xong.
-                </p>
-                <form method="POST" action="{{ route('admin.users.change-password', $user) }}"
-                      onsubmit="return confirm('Đổi mật khẩu tài khoản {{ $user->username }}?');"
-                      class="flex flex-wrap items-start gap-3">
-                    @csrf
-                    <div>
-                        <input type="text" name="password" value="{{ old('password') }}"
-                               placeholder="Mật khẩu mới (6-32 ký tự)" autocomplete="off"
-                               class="w-72 rounded-md border-gray-300 shadow-sm text-sm">
-                        @error('password')
-                            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-                        @enderror
+        {{-- Cột bên phải: Đổi mật khẩu + KNB đã nạp --}}
+        <div class="lg:col-span-2 space-y-6">
+            {{-- Đổi mật khẩu (web + trong game) --}}
+            <div class="bg-white shadow-sm rounded-lg p-6">
+                <h2 class="font-semibold text-gray-800 mb-1">Đổi mật khẩu</h2>
+                @if (! $canManageAdmin)
+                    <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm flex items-center gap-2 mt-3">
+                        <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <span>Đây là tài khoản ở cấp độ <strong>Admin</strong>. Tài khoản Support <strong>không có quyền xem mật khẩu</strong> và <strong>không thể đổi mật khẩu</strong> tài khoản này.</span>
                     </div>
-                    <button type="submit" class="btn btn-primary" @disabled(empty($user->username))>
-                        Đổi mật khẩu
-                    </button>
-                    @if (empty($user->username))
-                        <p class="text-sm text-amber-600 self-center">Tài khoản chưa có tên đăng nhập game.</p>
-                    @endif
-                </form>
-            @endif
+                @else
+                    <p class="text-xs text-gray-400 mb-4">
+                        Đổi đồng thời mật khẩu trên web và trong game. Chỉ báo thành công khi cả hai bên cùng đổi xong.
+                    </p>
+                    <form method="POST" action="{{ route('admin.users.change-password', $user) }}"
+                          onsubmit="return confirm('Đổi mật khẩu tài khoản {{ $user->username }}?');"
+                          class="flex flex-wrap items-start gap-3">
+                        @csrf
+                        <div>
+                            <input type="text" name="password" value="{{ old('password') }}"
+                                   placeholder="Mật khẩu mới (6-32 ký tự)" autocomplete="off"
+                                   class="w-72 rounded-md border-gray-300 shadow-sm text-sm">
+                            @error('password')
+                                <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <button type="submit" class="btn btn-primary" @disabled(empty($user->username))>
+                            Đổi mật khẩu
+                        </button>
+                        @if (empty($user->username))
+                            <p class="text-sm text-amber-600 self-center">Tài khoản chưa có tên đăng nhập game.</p>
+                        @endif
+                    </form>
+                @endif
+            </div>
+
+            {{-- Thống kê KNB đã nạp --}}
+            <div class="bg-white shadow-sm rounded-lg p-6">
+                <div class="flex items-center justify-between pb-3 border-b mb-4">
+                    <div>
+                        <h2 class="font-semibold text-gray-800">KNB đã nạp vào tài khoản game</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">Tổng hợp từ KNB đổi trên Web và KNB nạp từ Đại lý</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-2xl font-black {{ $knbStats['total'] ? 'text-gray-900' : 'text-gray-400' }}">
+                            {{ number_format($knbStats['total']) }}
+                        </span>
+                        @if ($knbStats['total'])
+                            <span class="text-sm font-bold text-amber-600 ml-1">KNB</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {{-- Nguồn Web --}}
+                    <div class="p-4 bg-gray-50 rounded-lg border border-gray-100 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-gray-600 uppercase tracking-wider">Từ Website</span>
+                            <span class="text-base font-bold text-gray-900">{{ number_format($knbStats['web']) }} <span class="text-xs text-amber-600 font-semibold">KNB</span></span>
+                        </div>
+                        <div class="mt-3 text-xs text-gray-500 space-y-1.5 border-t border-gray-200/60 pt-2.5">
+                            <div class="flex justify-between">
+                                <span>Đổi từ KPoint:</span>
+                                <span class="font-medium text-gray-700">{{ number_format($knbStats['web_exchange']) }} KNB</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Admin nạp vàng:</span>
+                                <span class="font-medium text-gray-700">{{ number_format($knbStats['web_gold']) }} KNB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Nguồn Đại lý --}}
+                    <div class="p-4 bg-emerald-50/50 rounded-lg border border-emerald-100 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-emerald-800 uppercase tracking-wider flex items-center gap-1">
+                                Từ Đại lý
+                                @unless ($knbStats['agency_ok'])
+                                    <span class="text-amber-500 cursor-help" title="{{ $knbStats['agency_msg'] ?? 'Chưa kết nối được API đại lý' }}">⚠</span>
+                                @endunless
+                            </span>
+                            @if ($knbStats['agency_ok'])
+                                <span class="text-base font-bold text-emerald-700">{{ number_format($knbStats['agency']) }} <span class="text-xs text-emerald-600 font-semibold">KNB</span></span>
+                            @else
+                                <span class="text-xs text-amber-600 font-medium">Chưa kết nối API</span>
+                            @endif
+                        </div>
+                        <div class="mt-3 text-xs text-gray-500 space-y-1.5 border-t border-emerald-200/60 pt-2.5">
+                            <div class="flex justify-between">
+                                <span>Số giao dịch đại lý:</span>
+                                <span class="font-medium text-emerald-800">{{ number_format($knbStats['agency_count']) }} GD</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Trạng thái kết nối:</span>
+                                <span class="font-medium {{ $knbStats['agency_ok'] ? 'text-emerald-700' : 'text-amber-600' }}">
+                                    {{ $knbStats['agency_ok'] ? '✔ Đã đồng bộ' : '⚠ Ngoại tuyến' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         @if ($canManageAdmin && $user->plain_password !== null && $user->plain_password !== '')
@@ -160,7 +230,7 @@
         @endif
 
         {{-- Lịch sử nạp --}}
-        <div class="lg:col-span-2 bg-white shadow-sm rounded-lg overflow-hidden">
+        <div class="lg:col-span-3 bg-white shadow-sm rounded-lg overflow-hidden">
             <div class="px-5 py-4 border-b">
                 <h2 class="font-semibold text-gray-800">Lịch sử nạp tiền</h2>
             </div>
