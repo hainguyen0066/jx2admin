@@ -52,9 +52,11 @@
                         <td class="px-4 py-3 text-gray-400">{{ $deposit->id }}</td>
                         <td class="px-4 py-3 text-gray-500 whitespace-nowrap">{{ $deposit->created_at->format('d/m/Y H:i') }}</td>
                         <td class="px-4 py-3">
+                            {{-- Tên tài khoản lấy theo user_id → users.id; deposits.account chỉ là
+                                 email/SĐT chép lúc tạo đơn, dùng khi user không còn. --}}
                             @if ($deposit->user)
                                 <a href="{{ route('admin.users.show', $deposit->user) }}" class="text-indigo-600 hover:underline">
-                                    {{ $deposit->account }}
+                                    {{ $deposit->user->username ?: $deposit->account }}
                                 </a>
                             @else
                                 {{ $deposit->account }}

@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,6 +25,14 @@ use Illuminate\Support\Facades\DB;
 ])]
 class Deposit extends Model
 {
+    /**
+     * Giờ lưu created_at/updated_at của đơn nạp. Site chính (VNPay) ghi giờ VN;
+     * admin phải ghi cùng múi giờ, kể cả khi APP_TIMEZONE trên server cms sai —
+     * nếu không, đơn nạp tay bị lưu giờ UTC (lệch -7h) và tụt xuống cuối danh
+     * sách sắp theo created_at (sự cố đơn #1126, 10/2026).
+     */
+    public const TIMEZONE = 'Asia/Ho_Chi_Minh';
+
     /** Đơn giá quy đổi cũ: 1 xu = 1000 VND (trước khuyến mãi). Giữ lại để tương thích code cũ. */
     public const VND_PER_XU = 1000;
 
@@ -57,7 +67,11 @@ class Deposit extends Model
         'vnptpay' => 'VNPT Pay',
     ];
 
-    /** Nhãn hiển thị loại hình nạp. */
+    /**
+     * Nhãn hiển thị loại hình nạp. 'gold' chỉ còn để hiển thị đơn cũ: Vàng là
+     * tiền/vật phẩm trong game, KHÁC KPoint, web không có luồng nạp vàng —
+     * form nạp tay chỉ cho chọn 'xu' (xem StoreDepositRequest).
+     */
     public const TYPES = [
         'xu' => 'Nạp KPoint',
         'gold' => 'Nạp vàng',
@@ -79,6 +93,14 @@ class Deposit extends Model
     }
 
     /**
+     * Mọi timestamp của Deposit (tạo đơn, markCompleted/markFailed) lấy giờ VN.
+     */
+    public function freshTimestamp(): Carbon
+    {
+        return Date::now(self::TIMEZONE);
+    }
+
+    /**
      * User được nạp.
      */
     public function user(): BelongsTo
@@ -91,7 +113,8 @@ class Deposit extends Model
      */
     public function processedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'processed_by');
+        // processed_by = admins.id (guard "admin"), không phải users.id.
+        return $this->belongsTo(Admin::class, 'processed_by');
     }
 
     /**
@@ -166,47 +189,70 @@ class Deposit extends Model
 
     /**
      * Đánh dấu giao dịch hoàn tất và cộng xu cho user trong cùng 1 DB transaction.
-     * Idempotent: giao dịch đã completed thì gọi lại không cộng trùng.
+     *
+     * Idempotent kể cả khi nhiều request chạy song song (IPN + return URL tới
+     * cùng một giây, VNPay retry IPN, lệnh vnpay:reconcile-pending...): việc
+     * chuyển pending → completed là một câu UPDATE có điều kiện, DB chỉ cho
+     * đúng một request đổi được dòng và chỉ request đó được cộng xu. Không
+     * được kiểm tra $this->status trong RAM — mỗi request giữ bản đọc cũ của
+     * riêng nó nên cả hai đều thấy "pending" (lỗi cộng 2 lần 10/2026).
      *
      * @param array|null $gatewayResponse payload callback từ cổng thanh toán (nếu có)
+     * @return bool true nếu chính lần gọi này đã cộng xu
      */
-    public function markCompleted(?array $gatewayResponse = null): void
+    public function markCompleted(?array $gatewayResponse = null): bool
     {
-        if ($this->status === 'completed') {
-            return;
-        }
-
-        DB::transaction(function () use ($gatewayResponse) {
-            $this->status = 'completed';
-
-            if ($gatewayResponse !== null) {
-                $this->gateway_response = $gatewayResponse;
+        $credited = DB::transaction(function () use ($gatewayResponse) {
+            if (! $this->claimPending('completed', $gatewayResponse)) {
+                return false;
             }
-
-            $this->save();
 
             if ($this->user_id !== null) {
-                // increment nguyên tử ở tầng SQL, tránh race khi 2 giao dịch cùng lúc.
                 User::query()->whereKey($this->user_id)->increment('xu_balance', $this->amount_received);
             }
+
+            return true;
         });
+
+        $this->refresh();
+
+        return $credited;
     }
 
     /**
-     * Đánh dấu giao dịch thất bại, lưu payload callback để đối soát.
+     * Đánh dấu giao dịch thất bại, lưu payload callback để đối soát. Chỉ áp
+     * dụng cho đơn còn pending — cùng lý do race như markCompleted(), không
+     * để một callback thất bại tới song song ghi đè đơn vừa được cộng xu.
+     *
+     * @return bool true nếu chính lần gọi này đã chuyển đơn sang failed
      */
-    public function markFailed(?array $gatewayResponse = null): void
+    public function markFailed(?array $gatewayResponse = null): bool
     {
-        if ($this->status === 'completed') {
-            return; // không hạ cấp giao dịch đã hoàn tất
-        }
+        $changed = $this->claimPending('failed', $gatewayResponse);
 
-        $this->status = 'failed';
+        $this->refresh();
+
+        return $changed;
+    }
+
+    /**
+     * Chuyển đơn từ pending sang $status bằng UPDATE có điều kiện.
+     * Trả về true nếu đúng 1 dòng được đổi (request này "thắng").
+     */
+    private function claimPending(string $status, ?array $gatewayResponse): bool
+    {
+        $changes = [
+            'status'     => $status,
+            'updated_at' => $this->freshTimestampString(),
+        ];
 
         if ($gatewayResponse !== null) {
-            $this->gateway_response = $gatewayResponse;
+            $changes['gateway_response'] = json_encode($gatewayResponse);
         }
 
-        $this->save();
+        return static::query()
+            ->whereKey($this->getKey())
+            ->where('status', 'pending')
+            ->update($changes) === 1;
     }
 }

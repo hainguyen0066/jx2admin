@@ -10,6 +10,7 @@ use App\Services\VnpayService;
 use App\Services\VnptPayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -51,7 +52,15 @@ class DepositController extends Controller
                 $query->where('status', $status);
             })
             ->when($request->filled('q'), function ($query) use ($request) {
-                $query->where('account', 'like', '%' . $request->string('q') . '%');
+                $keyword = '%' . $request->string('q') . '%';
+
+                // Tìm theo user (username/email/SĐT qua user_id) lẫn email/SĐT chép trong đơn.
+                $query->where(function ($query) use ($keyword) {
+                    $query->where('account', 'like', $keyword)
+                        ->orWhereHas('user', fn ($q) => $q->where('username', 'like', $keyword)
+                            ->orWhere('email', 'like', $keyword)
+                            ->orWhere('phone', 'like', $keyword));
+                });
             })
             ->latest()
             ->paginate(20)
@@ -81,6 +90,8 @@ class DepositController extends Controller
             'packages' => Deposit::packages(),
             'pointPer1000Vnd' => Deposit::POINT_PER_1000_VND,
             'promotionPercents' => Deposit::PROMOTION_PERCENTS,
+            // Mỗi lần mở form một token mới; store() chỉ chấp nhận mỗi token một lần.
+            'submitToken' => Str::random(40),
         ]);
     }
 
@@ -116,6 +127,14 @@ class DepositController extends Controller
             (int) $data['amount'],
             (int) $data['promotion_percent']
         );
+
+        // Chống nạp trùng: admin bấm 2 lần / trình duyệt gửi lại cùng form thì
+        // request sau mang cùng token — Cache::add chỉ thành công 1 lần.
+        if (! Cache::add('admin-deposit-submit:' . $data['submit_token'], true, now()->addMinutes(30))) {
+            return redirect()
+                ->route('admin.deposits.index')
+                ->with('error', 'Yêu cầu nạp này đã được gửi trước đó, không nạp lại. Kiểm tra danh sách giao dịch bên dưới.');
+        }
 
         $deposit = Deposit::query()->create([
             'user_id' => $user->id,

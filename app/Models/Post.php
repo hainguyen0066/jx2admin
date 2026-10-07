@@ -34,11 +34,11 @@ class Post extends Model
     }
 
     /**
-     * Tác giả bài viết.
+     * Tác giả bài viết — admin đã đăng (author_id = admins.id, gán từ guard "admin").
      */
     public function author(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'author_id');
+        return $this->belongsTo(Admin::class, 'author_id');
     }
 
     /**

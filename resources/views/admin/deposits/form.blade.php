@@ -3,19 +3,18 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- Form nạp tay (Momo / Ngân hàng / CTV) --}}
-        <form method="POST" action="{{ route('admin.deposits.store') }}" class="bg-white shadow-sm rounded-lg p-6">
+        {{-- Khoá nút ngay khi form thật sự gửi đi (sau confirm + kiểm tra required), chống bấm 2 lần. --}}
+        <form method="POST" action="{{ route('admin.deposits.store') }}" class="bg-white shadow-sm rounded-lg p-6"
+              onsubmit="var b = this.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Đang nạp...';">
             <h2 class="font-semibold text-gray-800 mb-4">Nạp thủ công</h2>
 
+            {{-- Chỉ nạp KPoint: Vàng là tiền trong game, web không có luồng nạp vàng. --}}
+            <input type="hidden" name="type" value="xu">
+            {{-- Token một lần: bấm/gửi lại cùng form không cộng KPoint lần 2. --}}
+            <input type="hidden" name="submit_token" value="{{ $submitToken }}">
+
             <div class="space-y-4">
-                <div>
-                    <label for="type" class="block text-sm font-medium text-gray-700 mb-1">Loại hình nạp</label>
-                    <select id="type" name="type" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                        @foreach (\App\Models\Deposit::TYPES as $value => $label)
-                            <option value="{{ $value }}" @selected(old('type', 'xu') === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    @error('type') <p class="text-sm text-red-600 mt-1">{{ $message }}</p> @enderror
-                </div>
+                @error('submit_token') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
 
                 <div>
                     <label for="method" class="block text-sm font-medium text-gray-700 mb-1">Phương thức nạp</label>

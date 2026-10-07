@@ -33,7 +33,11 @@ class StoreDepositRequest extends FormRequest
     {
         return [
             'account' => ['required', 'string', 'max:100'],
-            'type' => ['required', Rule::in(array_keys(Deposit::TYPES))],
+            // Chỉ nạp KPoint. 'gold' (Vàng trong game) không có luồng nạp trên web —
+            // trước đây chọn "Nạp vàng" vẫn cộng KPoint, gây hiểu nhầm.
+            'type' => ['required', Rule::in(['xu'])],
+            // Token một lần của form, chống bấm "Nạp tiền" 2 lần (xem DepositController::store).
+            'submit_token' => ['required', 'string', 'size:40'],
             // Form nhập tay chỉ cho 3 phương thức thủ công; vnpay/vnptpay
             // chỉ được tạo qua luồng gateway riêng.
             'method' => ['required', Rule::in(['momo', 'bank_transfer', 'ctv'])],
