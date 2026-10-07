@@ -96,4 +96,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(Deposit::class);
     }
+
+    /**
+     * Lịch sử đổi KPoint sang KNB của user này.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\KnbExchange>
+     */
+    public function knbExchanges()
+    {
+        return $this->hasMany(KnbExchange::class);
+    }
 }
