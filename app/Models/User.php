@@ -49,6 +49,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Kiểm tra số điện thoại đã có tài khoản nào bị khoá hay chưa.
+     */
+    public static function hasLockedAccountWithPhone(string $phone): bool
+    {
+        return static::query()
+            ->where('phone', $phone)
+            ->where('status', 'locked')
+            ->exists();
+    }
+
+    /**
      * Lưu mật khẩu rõ khi biết chắc nó đúng (đăng nhập thành công, đổi mật khẩu).
      * Dùng cho user cũ đăng ký trước khi có cột plain_password.
      */
