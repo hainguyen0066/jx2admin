@@ -57,7 +57,7 @@
                         </label>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-block">
+                    <button type="submit" class="btn btn-primary btn-block" style="background-color: #4f46e5; color: #ffffff;">
                         Đăng nhập
                     </button>
                 </form>
