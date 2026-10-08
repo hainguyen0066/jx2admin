@@ -91,6 +91,16 @@ return [
     'agency_report' => [
         'base_url' => env('AGENCY_REPORT_BASE_URL', ''),
         'token' => env('AGENCY_REPORT_TOKEN', ''),
+        // Danh sách các mã đại lý chính thức tính vào doanh thu (loại trừ tài khoản test)
+        'official_agencies' => array_values(array_filter(array_map('trim', explode(',', env('AGENCY_REPORT_OFFICIAL_CODES', 'CTV_NguyenCongNgoc,CTV_VoVanNhu,CTV-TranNhatThanh'))))),
+    ],
+
+    // API Kick người chơi / giải kẹt (GameServer port 8090)
+    'game_kick' => [
+        'url' => env('GAME_KICK_API_URL', 'http://103.206.216.8:8090/v2/kick.php'),
+        'status_url' => env('GAME_KICK_STATUS_API_URL', 'http://103.206.216.8:8090/v2/kick_status.php'),
+        'key' => env('KICK_KEY', env('GAME_KICK_KEY', '')),
+        'timeout' => (int) env('GAME_KICK_TIMEOUT', 30),
     ],
 
 ];

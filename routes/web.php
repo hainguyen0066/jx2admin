@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DepositController;
 use App\Http\Controllers\Admin\DepositPackageController;
+use App\Http\Controllers\Admin\GameKickLogController;
 use App\Http\Controllers\Admin\KnbExchangeController;
 use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\PostController;
@@ -73,6 +74,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('webhook-logs', [WebhookLogController::class, 'index'])->name('webhook-logs.index');
         Route::get('webhook-logs/{webhookLog}', [WebhookLogController::class, 'show'])->name('webhook-logs.show');
+
+        Route::get('game-kicks', [GameKickLogController::class, 'index'])->name('game-kicks.index');
+        Route::get('game-kicks/{gameKickLog}', [GameKickLogController::class, 'show'])->name('game-kicks.show');
 
         Route::resource('sliders', SliderController::class)->except(['show']);
 
