@@ -33,6 +33,7 @@ class UserChangeLog extends Model
         'status'         => 'trạng thái',
         'role'           => 'vai trò',
         'game_synced_at' => 'tài khoản game',
+        'kick'           => 'giải kẹt tài khoản',
     ];
 
     public const ACTOR_LABELS = [

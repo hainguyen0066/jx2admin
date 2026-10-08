@@ -86,6 +86,9 @@
                 <a href="{{ route('admin.users.changes', $user) }}" class="btn btn-secondary">
                     Chi tiết thay đổi thông tin
                 </a>
+                <a href="{{ route('admin.game-kicks.index') }}?q={{ urlencode($user->username ?? '') }}" class="btn btn-secondary">
+                    Log Kick Game
+                </a>
                 <a href="{{ route('admin.deposits.create') }}?account={{ urlencode($user->email ?? $user->phone) }}" class="btn btn-primary">
                     Nạp tiền cho user này
                 </a>
@@ -263,6 +266,59 @@
                 </tbody>
             </table>
             <div class="p-4">{{ $deposits->links() }}</div>
+        </div>
+
+        {{-- Lịch sử Giải Kẹt / Kick Game --}}
+        @php
+            $kickLogs = $user->gameKickLogs()->take(10)->get();
+        @endphp
+        <div class="lg:col-span-3 bg-white shadow-sm rounded-lg overflow-hidden border border-gray-100">
+            <div class="px-5 py-4 border-b flex items-center justify-between">
+                <h2 class="font-semibold text-gray-800">Lịch sử Giải Kẹt / Kick Game ({{ $user->gameKickLogs()->count() }})</h2>
+                @if ($user->gameKickLogs()->count() > 10)
+                    <a href="{{ route('admin.game-kicks.index') }}?q={{ urlencode($user->username ?? '') }}" class="text-xs text-indigo-600 hover:underline">
+                        Xem tất cả &rarr;
+                    </a>
+                @endif
+            </div>
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-gray-500 text-left">
+                    <tr>
+                        <th class="px-5 py-3">Thời gian</th>
+                        <th class="px-5 py-3">Tài khoản / Nhân vật</th>
+                        <th class="px-5 py-3">Người thực hiện</th>
+                        <th class="px-5 py-3">Trạng thái</th>
+                        <th class="px-5 py-3">Mã kết quả</th>
+                        <th class="px-5 py-3">Thông báo GameServer</th>
+                        <th class="px-5 py-3 text-right"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse ($kickLogs as $kLog)
+                        <tr>
+                            <td class="px-5 py-3 text-gray-500 text-xs whitespace-nowrap">{{ $kLog->created_at->format('d/m/Y H:i:s') }}</td>
+                            <td class="px-5 py-3 font-medium">{{ $kLog->name }} @if($kLog->role_name)<span class="text-xs text-gray-400 block font-normal">{{ $kLog->role_name }}</span>@endif</td>
+                            <td class="px-5 py-3 text-xs text-gray-600">{{ $kLog->by }}</td>
+                            <td class="px-5 py-3 whitespace-nowrap">
+                                @if ($kLog->code === '1')
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Đã kick</span>
+                                @elseif ($kLog->code === '0')
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Đang xử lý</span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Không thành công</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3 font-mono text-xs text-gray-600">{{ $kLog->result ?? '—' }}</td>
+                            <td class="px-5 py-3 text-gray-600 max-w-xs truncate" title="{{ $kLog->msg }}">{{ $kLog->msg ?: '—' }}</td>
+                            <td class="px-5 py-3 text-right">
+                                <a href="{{ route('admin.game-kicks.show', $kLog) }}" class="btn-xs btn-xs-primary">Chi tiết</a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Chưa có lịch sử kick game nào cho tài khoản này.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
     </div>
 </x-admin-layout>
