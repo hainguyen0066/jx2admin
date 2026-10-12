@@ -45,46 +45,71 @@
     @endif
 
     @if ($data)
-        <p class="mb-4 text-xs text-gray-500">
-            Giờ Việt Nam, {{ $from->format('d/m/Y') }} – {{ $to->format('d/m/Y') }}.
-            @unless ($data['final'] ?? false)
-                <span class="text-amber-600">Khoảng này gồm hôm nay nên số liệu còn thay đổi.</span>
-            @endunless
-            @if ($game)
-                Lọc game <strong>{{ $game }}</strong> chỉ áp dụng cho phần KNB.
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-gray-500">
+                Giờ Việt Nam, {{ $from->format('d/m/Y') }} – {{ $to->format('d/m/Y') }}.
+                @unless ($data['final'] ?? false)
+                    <span class="text-amber-600">Khoảng này gồm hôm nay nên số liệu còn thay đổi.</span>
+                @endunless
+                @if ($game)
+                    Lọc game <strong>{{ $game }}</strong> chỉ áp dụng cho phần KNB.
+                @endif
+            </p>
+            @if (!$agency)
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                    Đang lọc {{ count($officialAgencies) }} đại lý chính thức (đã loại trừ tài khoản test)
+                </span>
             @endif
-        </p>
+        </div>
 
-        {{-- Tổng hợp --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
-            <div class="bg-white shadow-sm rounded-lg p-5">
-                <p class="text-sm text-gray-500">KPoint nạp ròng</p>
-                <p class="text-2xl font-bold text-green-600 mt-1">{{ $n($totals['kpoint']['credited_net']) }}</p>
+        {{-- Tổng hợp: Thẻ Doanh thu nổi bật + các chỉ số --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
+            {{-- Card 1: Tổng doanh thu VND --}}
+            <div class="bg-white shadow-sm rounded-lg p-5 border-t-4 border-green-500">
+                <p class="text-sm text-gray-500 font-medium">Tổng doanh thu (VND)</p>
+                <p class="text-2xl font-bold text-green-600 mt-1">{{ number_format($totalVnd) }} đ</p>
+                <p class="text-xs text-gray-400 mt-1">
+                    {{ $n($totals['knb']['knb_amount']) }} KNB quy đổi ×1.000 đ
+                </p>
+            </div>
+
+            {{-- Card 2: KNB đã nạp vào game --}}
+            <div class="bg-white shadow-sm rounded-lg p-5 border-t-4 border-amber-500">
+                <p class="text-sm text-gray-500 font-medium">KNB nạp vào game</p>
+                <p class="text-2xl font-bold text-amber-600 mt-1">{{ $n($totals['knb']['knb_amount']) }}</p>
+                <p class="text-xs text-gray-400 mt-1">
+                    {{ $n($totals['knb']['count']) }} GD · dùng {{ $n($totals['knb']['kpoint_amount']) }} KPoint
+                </p>
+            </div>
+
+            {{-- Card 3: KPoint nạp ròng --}}
+            <div class="bg-white shadow-sm rounded-lg p-5 border-t-4 border-blue-500">
+                <p class="text-sm text-gray-500 font-medium">KPoint nạp ròng</p>
+                <p class="text-2xl font-bold text-blue-600 mt-1">{{ $n($totals['kpoint']['credited_net']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">
                     VNPAY {{ $n($totals['kpoint']['vnpay_funding']['amount']) }}
                     + Admin cộng {{ $n($totals['kpoint']['manual_credit']['amount']) }}
                     − thu hồi {{ $n($totals['kpoint']['reversal']['amount']) }}
                 </p>
             </div>
-            <div class="bg-white shadow-sm rounded-lg p-5">
-                <p class="text-sm text-gray-500">Đại lý nạp qua VNPAY</p>
+
+            {{-- Card 4: Đại lý nạp qua VNPAY --}}
+            <div class="bg-white shadow-sm rounded-lg p-5 border-t-4 border-indigo-500">
+                <p class="text-sm text-gray-500 font-medium">Đại lý nạp qua VNPAY</p>
                 <p class="text-2xl font-bold text-indigo-600 mt-1">{{ $n($totals['kpoint']['vnpay_funding']['amount']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">{{ $n($totals['kpoint']['vnpay_funding']['count']) }} giao dịch</p>
             </div>
-            <div class="bg-white shadow-sm rounded-lg p-5">
-                <p class="text-sm text-gray-500">KNB đã nạp vào game</p>
-                <p class="text-2xl font-bold text-amber-600 mt-1">{{ $n($totals['knb']['knb_amount']) }}</p>
-                <p class="text-xs text-gray-400 mt-1">
-                    {{ $n($totals['knb']['count']) }} giao dịch · dùng {{ $n($totals['knb']['kpoint_amount']) }} KPoint
-                </p>
-            </div>
-            <div class="bg-white shadow-sm rounded-lg p-5">
-                <p class="text-sm text-gray-500">Số dư ví đại lý cuối kỳ</p>
+
+            {{-- Card 5: Số dư ví đại lý cuối kỳ --}}
+            <div class="bg-white shadow-sm rounded-lg p-5 border-t-4 border-gray-400">
+                <p class="text-sm text-gray-500 font-medium">Số dư ví cuối kỳ</p>
                 <p class="text-2xl font-bold text-gray-800 mt-1">{{ $n($totals['balance']['available_close']) }}</p>
                 <p class="text-xs text-gray-400 mt-1">
-                    Đầu kỳ {{ $n($totals['balance']['available_open']) }}
                     @if ($totals['balance']['reserved_close'])
-                        · đang giữ {{ $n($totals['balance']['reserved_close']) }}
+                        Đang giữ: {{ $n($totals['balance']['reserved_close']) }}
+                    @else
+                        Khả dụng
                     @endif
                 </p>
             </div>
@@ -98,8 +123,11 @@
 
         {{-- Theo đại lý --}}
         <div class="bg-white shadow-sm rounded-lg overflow-hidden mb-6">
-            <div class="px-5 py-4 border-b">
+            <div class="px-5 py-4 border-b flex justify-between items-center">
                 <h2 class="font-semibold text-gray-800">Theo đại lý</h2>
+                @if (!$agency)
+                    <span class="text-xs text-gray-500">Hiển thị {{ count($byAgency) }} đại lý chính thức</span>
+                @endif
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -113,6 +141,7 @@
                             <th class="px-5 py-3 text-right">Điều chỉnh</th>
                             <th class="px-5 py-3 text-right">Dùng đổi KNB</th>
                             <th class="px-5 py-3 text-right">KNB đã nạp</th>
+                            <th class="px-5 py-3 text-right">Doanh thu (VND)</th>
                             <th class="px-5 py-3 text-right">Số dư cuối kỳ</th>
                         </tr>
                     </thead>
@@ -127,12 +156,15 @@
                                 <td class="px-5 py-3 text-right">{{ $n($a['vnpay']) }}</td>
                                 <td class="px-5 py-3 text-right">{{ $n($a['manual']) }}</td>
                                 <td class="px-5 py-3 text-right {{ $a['reversal'] ? 'text-red-600' : '' }}">{{ $n($a['reversal']) }}</td>
-                                <td class="px-5 py-3 text-right font-semibold text-green-600">{{ $n($a['credited_net']) }}</td>
+                                <td class="px-5 py-3 text-right font-semibold text-blue-600">{{ $n($a['credited_net']) }}</td>
                                 <td class="px-5 py-3 text-right {{ $a['correction'] ? '' : 'text-gray-300' }}">{{ $a['correction'] > 0 ? '+' : '' }}{{ $n($a['correction']) }}</td>
                                 <td class="px-5 py-3 text-right">{{ $n($a['consumed']) }}</td>
-                                <td class="px-5 py-3 text-right">
+                                <td class="px-5 py-3 text-right font-semibold text-amber-600">
                                     {{ $n($a['knb']) }}
-                                    <span class="block text-xs text-gray-400">{{ $n($a['knb_count']) }} GD</span>
+                                    <span class="block text-xs text-gray-400 font-normal">{{ $n($a['knb_count']) }} GD</span>
+                                </td>
+                                <td class="px-5 py-3 text-right font-bold text-green-600">
+                                    {{ number_format($a['knb'] * 1000) }} đ
                                 </td>
                                 <td class="px-5 py-3 text-right">
                                     {{ $n($a['available']) }}
@@ -142,9 +174,23 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="px-5 py-6 text-center text-gray-400">Không có đại lý nào.</td></tr>
+                            <tr><td colspan="10" class="px-5 py-6 text-center text-gray-400">Không có đại lý nào.</td></tr>
                         @endforelse
                     </tbody>
+                    <tfoot class="bg-gray-50 border-t-2 font-semibold">
+                        <tr>
+                            <td class="px-5 py-3 text-gray-900">Tổng cộng ({{ count($byAgency) }} đại lý)</td>
+                            <td class="px-5 py-3 text-right">{{ $n($totals['kpoint']['vnpay_funding']['amount'] ?? 0) }}</td>
+                            <td class="px-5 py-3 text-right">{{ $n($totals['kpoint']['manual_credit']['amount'] ?? 0) }}</td>
+                            <td class="px-5 py-3 text-right {{ !empty($totals['kpoint']['reversal']['amount']) ? 'text-red-600' : '' }}">{{ $n($totals['kpoint']['reversal']['amount'] ?? 0) }}</td>
+                            <td class="px-5 py-3 text-right text-blue-600">{{ $n($totals['kpoint']['credited_net'] ?? 0) }}</td>
+                            <td class="px-5 py-3 text-right">{{ ($totals['kpoint']['correction']['amount'] ?? 0) > 0 ? '+' : '' }}{{ $n($totals['kpoint']['correction']['amount'] ?? 0) }}</td>
+                            <td class="px-5 py-3 text-right">{{ $n($totals['kpoint']['exchange_consumed']['amount'] ?? 0) }}</td>
+                            <td class="px-5 py-3 text-right text-amber-600">{{ $n($totals['knb']['knb_amount'] ?? 0) }}</td>
+                            <td class="px-5 py-3 text-right font-bold text-green-600 text-base">{{ number_format($totalVnd) }} đ</td>
+                            <td class="px-5 py-3 text-right">{{ $n($totals['balance']['available_close'] ?? 0) }}</td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </div>
@@ -195,6 +241,7 @@
                             <th class="px-5 py-3 text-right">Nạp ròng</th>
                             <th class="px-5 py-3 text-right">Dùng đổi KNB</th>
                             <th class="px-5 py-3 text-right">KNB</th>
+                            <th class="px-5 py-3 text-right">Doanh thu (VND)</th>
                             <th class="px-5 py-3 text-right">Số dư đầu → cuối</th>
                         </tr>
                     </thead>
@@ -213,11 +260,12 @@
                                 <td class="px-5 py-2 text-right">{{ $n($row['kpoint']['reversal']['amount']) }}</td>
                                 <td class="px-5 py-2 text-right font-semibold">{{ $n($row['kpoint']['credited_net']) }}</td>
                                 <td class="px-5 py-2 text-right">{{ $n($row['kpoint']['exchange_consumed']['amount']) }}</td>
-                                <td class="px-5 py-2 text-right">{{ $n($row['knb']['knb_amount']) }}</td>
+                                <td class="px-5 py-2 text-right font-medium text-amber-600">{{ $n($row['knb']['knb_amount']) }}</td>
+                                <td class="px-5 py-2 text-right font-semibold text-green-600">{{ number_format($row['knb']['knb_amount'] * 1000) }} đ</td>
                                 <td class="px-5 py-2 text-right whitespace-nowrap text-gray-500">{{ $n($row['balance']['available_open']) }} → {{ $n($row['balance']['available_close']) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="px-5 py-6 text-center text-gray-400">Không có phát sinh trong khoảng này.</td></tr>
+                            <tr><td colspan="10" class="px-5 py-6 text-center text-gray-400">Không có phát sinh trong khoảng này.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
