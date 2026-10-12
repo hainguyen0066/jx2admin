@@ -12,7 +12,8 @@ use Illuminate\View\View;
 /**
  * Báo cáo doanh thu đại lý: số liệu lấy từ API báo cáo của cổng đại lý
  * (volam-laravel-agency-v2) — KPoint đã nạp / thu hồi / dùng đổi KNB, KNB đã nạp
- * vào game, số dư ví. Ngày tính theo giờ Việt Nam, tối đa 92 ngày mỗi lần.
+ * vào game, số dư ví, tổng doanh thu VND.
+ * Mặc định loại trừ các tài khoản test, chỉ tính các đại lý chính thức.
  */
 class AgencyReportController extends Controller
 {
@@ -43,8 +44,52 @@ class AgencyReportController extends Controller
         $agency = $request->input('agency') ?: null;
         $game = $request->filled('game') ? strtoupper($request->input('game')) : null;
 
+        $officialAgencies = $reports->officialAgencies();
+        $officialMap = [];
+        foreach ($officialAgencies as $code) {
+            $officialMap[mb_strtolower(trim($code))] = $code;
+        }
+
         $result = $reports->daily($from->format('Y-m-d'), $to->format('Y-m-d'), $agency, $game);
         $data = $result['data'];
+
+        $filteredRows = [];
+        $filteredBalances = [];
+        $totalVnd = 0;
+
+        if ($data) {
+            $rawRows = $data['rows'] ?? [];
+            $rawBalances = $data['closing_balances'] ?? [];
+
+            // Nếu lọc 1 đại lý cụ thể: chỉ lấy đại lý đó.
+            // Nếu chọn "Tất cả đại lý": chỉ lấy các đại lý chính thức (loại trừ tài khoản test).
+            if ($agency) {
+                $agencyLower = mb_strtolower(trim($agency));
+                $filteredRows = array_values(array_filter($rawRows, fn ($r) => mb_strtolower(trim($r['agency']['code'] ?? '')) === $agencyLower));
+                $filteredBalances = array_values(array_filter($rawBalances, fn ($b) => mb_strtolower(trim($b['code'] ?? '')) === $agencyLower));
+            } else {
+                $filteredRows = array_values(array_filter($rawRows, fn ($r) => isset($officialMap[mb_strtolower(trim($r['agency']['code'] ?? ''))])));
+                $filteredBalances = array_values(array_filter($rawBalances, fn ($b) => isset($officialMap[mb_strtolower(trim($b['code'] ?? ''))])));
+            }
+
+            // Tính toán lại totals dựa trên các dòng đã lọc
+            $totals = $this->calculateTotals($filteredRows, $filteredBalances);
+            $totalVnd = (int) ($totals['knb']['knb_amount'] ?? 0) * 1000;
+
+            $data['rows'] = $filteredRows;
+            $data['closing_balances'] = $filteredBalances;
+            $data['totals'] = $totals;
+        }
+
+        // Lọc danh sách đại lý trong dropdown: chỉ lấy các đại lý chính thức
+        $dropdownAgencies = collect($reports->knownAgencies())
+            ->filter(fn ($a) => isset($officialMap[mb_strtolower(trim($a['code'] ?? ''))]))
+            ->values()
+            ->all();
+
+        if (empty($dropdownAgencies)) {
+            $dropdownAgencies = array_map(fn ($code) => ['code' => $code, 'name' => $code], $officialAgencies);
+        }
 
         return view('admin.agency-reports.index', [
             'from' => $from,
@@ -54,11 +99,111 @@ class AgencyReportController extends Controller
             'game' => $game,
             'error' => $result['ok'] ? null : $result['message'],
             'data' => $data,
-            'byDay' => $data ? $this->byDay($data['rows'] ?? [], $from, $to) : [],
-            'byAgency' => $data ? $this->byAgency($data['rows'] ?? [], $data['closing_balances'] ?? []) : [],
-            'agencies' => $reports->knownAgencies(),
+            'totalVnd' => $totalVnd,
+            'officialAgencies' => $officialAgencies,
+            'byDay' => $data ? $this->byDay($filteredRows, $from, $to) : [],
+            'byAgency' => $data ? $this->byAgency($filteredRows, $filteredBalances) : [],
+            'agencies' => $dropdownAgencies,
             'games' => $reports->knownGames(),
         ]);
+    }
+
+    /**
+     * Tính toán tổng hợp từ danh sách dòng và số dư đã lọc.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, array<string, mixed>>  $balances
+     * @return array<string, mixed>
+     */
+    private function calculateTotals(array $rows, array $balances): array
+    {
+        $vnpayAmount = 0;
+        $vnpayCount = 0;
+        $manualAmount = 0;
+        $manualCount = 0;
+        $reversalAmount = 0;
+        $reversalCount = 0;
+        $correctionAmount = 0;
+        $correctionCount = 0;
+        $consumedAmount = 0;
+        $consumedCount = 0;
+
+        $knbAmount = 0;
+        $knbCount = 0;
+        $kpointAmount = 0;
+        $byGame = [];
+
+        foreach ($rows as $row) {
+            $k = $row['kpoint'] ?? [];
+            $vnpayAmount += (int) ($k['vnpay_funding']['amount'] ?? 0);
+            $vnpayCount += (int) ($k['vnpay_funding']['count'] ?? 0);
+            $manualAmount += (int) ($k['manual_credit']['amount'] ?? 0);
+            $manualCount += (int) ($k['manual_credit']['count'] ?? 0);
+            $reversalAmount += (int) ($k['reversal']['amount'] ?? 0);
+            $reversalCount += (int) ($k['reversal']['count'] ?? 0);
+            $correctionAmount += (int) ($k['correction']['amount'] ?? 0);
+            $correctionCount += (int) ($k['correction']['count'] ?? 0);
+            $consumedAmount += (int) ($k['exchange_consumed']['amount'] ?? 0);
+            $consumedCount += (int) ($k['exchange_consumed']['count'] ?? 0);
+
+            $knb = $row['knb'] ?? [];
+            $knbAmount += (int) ($knb['knb_amount'] ?? 0);
+            $knbCount += (int) ($knb['count'] ?? 0);
+            $kpointAmount += (int) ($knb['kpoint_amount'] ?? 0);
+
+            foreach ($knb['by_game'] ?? [] as $g) {
+                $gc = $g['game_code'] ?? 'TTTH';
+                if (! isset($byGame[$gc])) {
+                    $byGame[$gc] = ['game_code' => $gc, 'count' => 0, 'knb_amount' => 0, 'kpoint_amount' => 0];
+                }
+                $byGame[$gc]['count'] += (int) ($g['count'] ?? 0);
+                $byGame[$gc]['knb_amount'] += (int) ($g['knb_amount'] ?? 0);
+                $byGame[$gc]['kpoint_amount'] += (int) ($g['kpoint_amount'] ?? 0);
+            }
+        }
+
+        $creditedNet = $manualAmount + $vnpayAmount - $reversalAmount;
+
+        $availableClose = 0;
+        $reservedClose = 0;
+        $availableOpen = 0;
+        $reservedOpen = 0;
+        foreach ($balances as $b) {
+            $availableClose += (int) ($b['available'] ?? 0);
+            $reservedClose += (int) ($b['reserved'] ?? 0);
+        }
+
+        if (empty($byGame) && $knbAmount > 0) {
+            $byGame['TTTH'] = [
+                'game_code' => 'TTTH',
+                'count' => $knbCount,
+                'knb_amount' => $knbAmount,
+                'kpoint_amount' => $kpointAmount,
+            ];
+        }
+
+        return [
+            'kpoint' => [
+                'vnpay_funding' => ['amount' => $vnpayAmount, 'count' => $vnpayCount],
+                'manual_credit' => ['amount' => $manualAmount, 'count' => $manualCount],
+                'reversal' => ['amount' => $reversalAmount, 'count' => $reversalCount],
+                'correction' => ['amount' => $correctionAmount, 'count' => $correctionCount],
+                'exchange_consumed' => ['amount' => $consumedAmount, 'count' => $consumedCount],
+                'credited_net' => $creditedNet,
+            ],
+            'knb' => [
+                'count' => $knbCount,
+                'knb_amount' => $knbAmount,
+                'kpoint_amount' => $kpointAmount,
+                'by_game' => array_values($byGame),
+            ],
+            'balance' => [
+                'available_open' => $availableOpen,
+                'available_close' => $availableClose,
+                'reserved_open' => $reservedOpen,
+                'reserved_close' => $reservedClose,
+            ],
+        ];
     }
 
     /**
@@ -124,8 +269,9 @@ class AgencyReportController extends Controller
 
         // Đại lý có phát sinh nhiều nhất lên đầu; không phát sinh xếp theo mã.
         return collect($agencies)
-            ->sortBy([['credited_net', 'desc'], ['consumed', 'desc'], ['code', 'asc']])
+            ->sortBy([['knb', 'desc'], ['credited_net', 'desc'], ['consumed', 'desc'], ['code', 'asc']])
             ->values()
             ->all();
     }
 }
+

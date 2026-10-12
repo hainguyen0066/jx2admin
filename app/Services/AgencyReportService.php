@@ -20,6 +20,13 @@ class AgencyReportService
     private const GAMES_CACHE_KEY = 'agency_report.games';
     private const ACCOUNTS_DOWN_CACHE_KEY = 'agency_report.accounts_down';
 
+    /** Danh sách 3 đại lý chính thức mặc định (loại trừ tài khoản test). */
+    public const DEFAULT_OFFICIAL_AGENCIES = [
+        'CTV_NguyenCongNgoc',
+        'CTV_VoVanNhu',
+        'CTV-TranNhatThanh',
+    ];
+
     /** Bên agency-v2 giới hạn tối đa 92 ngày mỗi lần gọi. */
     public const MAX_DAYS = 92;
 
@@ -149,6 +156,30 @@ class AgencyReportService
         ]])->all();
 
         return ['ok' => true, 'data' => $data, 'message' => ''];
+    }
+
+    /**
+     * Danh sách mã đại lý chính thức được tính vào doanh thu.
+     * Thứ tự ưu tiên: Cấu hình DB (Settings) -> File config (services.php) -> Hằng số mặc định.
+     *
+     * @return array<int, string>
+     */
+    public function officialAgencies(): array
+    {
+        $db = Setting::get('agency_report_official_agencies');
+        if (! empty($db)) {
+            $parsed = array_values(array_filter(array_map('trim', explode(',', (string) $db))));
+            if ($parsed !== []) {
+                return $parsed;
+            }
+        }
+
+        $config = config('services.agency_report.official_agencies');
+        if (is_array($config) && $config !== []) {
+            return array_values(array_filter($config));
+        }
+
+        return self::DEFAULT_OFFICIAL_AGENCIES;
     }
 
     /** @return array<int, array{code: string, name: string}> */
