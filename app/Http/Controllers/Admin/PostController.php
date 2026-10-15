@@ -13,6 +13,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -166,26 +168,38 @@ class PostController extends Controller
     }
 
     /**
-     * Endpoint upload ảnh chèn trong nội dung (TinyMCE gọi qua images_upload_url).
-     * Ảnh được upload lên CDN, trả về {"location": "<cdn-url>"} theo định dạng TinyMCE.
+     * Endpoint upload ảnh chèn trong nội dung CKEditor 4 (tab "Tải lên" của hộp thoại Ảnh, dán/kéo thả ảnh).
+     * Ảnh được upload lên CDN. CKEditor gửi file ở field "upload" và đọc JSON
+     * {"uploaded":1,"url":...} / {"uploaded":0,"error":{"message":...}}.
      */
     public function uploadImage(Request $request, CdnService $cdn): JsonResponse
     {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             // gif: CDN server đã cho phép (cdn-server/config.php); giới hạn 5MB khớp max_size của CDN.
-            'file' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
+            'upload' => ['required', 'image', 'mimes:jpg,jpeg,png,gif,webp', 'max:5120'],
         ], [
-            'file.mimes' => 'Chỉ nhận ảnh JPG, PNG, GIF hoặc WEBP.',
-            'file.max'   => 'Ảnh tối đa 5MB.',
+            'upload.required' => 'Chưa chọn ảnh.',
+            'upload.image'    => 'File tải lên không phải ảnh.',
+            'upload.mimes'    => 'Chỉ nhận ảnh JPG, PNG, GIF hoặc WEBP.',
+            'upload.max'      => 'Ảnh tối đa 5MB.',
         ]);
 
-        try {
-            $url = $cdn->upload($request->file('file'));
-        } catch (\RuntimeException $e) {
-            return response()->json(['error' => $e->getMessage()], 422);
+        // Lỗi phải trả HTTP 200: gặp mã 4xx CKEditor chỉ hiện "HTTP error", không đọc message trong body.
+        if ($validator->fails()) {
+            return response()->json(['uploaded' => 0, 'error' => ['message' => $validator->errors()->first('upload')]]);
         }
 
-        return response()->json(['location' => $url]);
+        try {
+            $url = $cdn->upload($request->file('upload'));
+        } catch (\RuntimeException $e) {
+            return response()->json(['uploaded' => 0, 'error' => ['message' => $e->getMessage()]]);
+        }
+
+        return response()->json([
+            'uploaded' => 1,
+            'fileName' => basename((string) parse_url($url, PHP_URL_PATH)),
+            'url'      => $url,
+        ]);
     }
 
     /**
@@ -200,6 +214,39 @@ class PostController extends Controller
 
         try {
             $content = $anthropic->generateContent($validated['topic']);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['content' => $content]);
+    }
+
+    /**
+     * Nút "AI soạn lại" trên thanh công cụ editor (bài viết, content block): nhận HTML đang có
+     * (toàn bài hoặc phần bôi đen), gọi Claude soạn lại theo kiểu đã chọn, trả HTML mới.
+     */
+    public function aiRewrite(Request $request, AnthropicService $anthropic): JsonResponse
+    {
+        $validated = $request->validate([
+            'content'     => ['required', 'string', 'max:100000'],
+            'mode'        => ['required', Rule::in(array_keys(AnthropicService::REWRITE_MODES))],
+            'instruction' => ['nullable', 'string', 'max:500'],
+            'fragment'    => ['boolean'],
+        ], [
+            'content.required' => 'Editor chưa có nội dung để soạn lại.',
+            'content.max'      => 'Nội dung quá dài, hãy bôi đen từng phần rồi soạn lại từng phần.',
+        ]);
+
+        // Bài dài có thể mất 1-2 phút: nới giới hạn thời gian chạy của PHP hơn timeout gọi API (120s).
+        @set_time_limit(180);
+
+        try {
+            $content = $anthropic->rewriteContent(
+                $validated['content'],
+                $validated['mode'],
+                $validated['instruction'] ?? null,
+                (bool) ($validated['fragment'] ?? false),
+            );
         } catch (\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

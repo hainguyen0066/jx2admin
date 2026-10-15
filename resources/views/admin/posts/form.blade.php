@@ -55,6 +55,11 @@
                         <button type="button" id="btn-ai-generate" class="btn btn-primary whitespace-nowrap">
                             ✨ AI gợi ý nội dung
                         </button>
+                        {{-- Cùng hộp thoại với nút "AI soạn lại" trên thanh công cụ editor --}}
+                        <button type="button" id="btn-ai-rewrite" class="btn btn-soft-primary whitespace-nowrap"
+                                title="Soạn lại nội dung đang có trong editor (bôi đen một đoạn để chỉ soạn lại đoạn đó)">
+                            🔄 AI soạn lại
+                        </button>
                     </div>
                     <p id="ai-status" class="text-sm text-gray-500 hidden"></p>
 
@@ -165,210 +170,12 @@
         </div>
     </form>
 
-    {{-- CKEditor 5 v48 – GPL, đầy đủ plugin, không cần license key trả phí --}}
-    {{-- Tự host trong public/vendor/ckeditor5 (lấy từ gói npm ckeditor5@48.5.2, dist/browser):
-         từ v44, bản tải từ cdn.ckeditor.com KHÔNG nhận licenseKey 'GPL' (lỗi
-         license-key-invalid-distribution-channel → editor bị khoá chỉ đọc). --}}
-    <link rel="stylesheet" href="{{ asset('vendor/ckeditor5/48.5.2/ckeditor5.css') }}">
-    {{-- Vùng soạn thảo dùng cùng kiểu chữ + độ rộng cột với trang tin tức (xem file CSS) để soạn sao hiện vậy. --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,700;1,400;1,700&display=swap">
-    <link rel="stylesheet" href="{{ asset('css/post-content-editor.css') }}?v={{ @filemtime(public_path('css/post-content-editor.css')) }}">
-    <script type="importmap">
-    {
-        "imports": {
-            "ckeditor5": "{{ asset('vendor/ckeditor5/48.5.2/ckeditor5.js') }}",
-            "ckeditor5/": "{{ asset('vendor/ckeditor5/48.5.2') }}/"
-        }
-    }
-    </script>
-    <script type="module">
-        import {
-            ClassicEditor, Essentials, Autoformat, TextTransformation, PasteFromOffice,
-            Paragraph, Heading,
-            Bold, Italic, Underline, Strikethrough, Code, Subscript, Superscript, RemoveFormat,
-            Alignment,
-            FontSize, FontFamily, FontColor, FontBackgroundColor,
-            HorizontalLine,
-            Image, ImageCaption, ImageResize, ImageStyle, ImageToolbar, ImageUpload, AutoImage,
-            FileRepository,
-            Indent, IndentBlock,
-            Link, AutoLink,
-            List, ListProperties, TodoList,
-            MediaEmbed,
-            BlockQuote,
-            Table, TableToolbar, TableCaption, TableCellProperties, TableColumnResize, TableProperties,
-            CodeBlock,
-            FindAndReplace,
-            SourceEditing,
-            SpecialCharacters, SpecialCharactersEssentials,
-            ButtonView, IconAlignTop, IconAlignMiddle, IconAlignBottom
-        } from 'ckeditor5';
+    @include('admin.partials.ckeditor', ['id' => 'content', 'height' => 480, 'postStyles' => true])
 
-        class ImageUploadAdapter {
-            constructor(loader) { this.loader = loader; }
-
-            upload() {
-                return this.loader.file.then(file => new Promise((resolve, reject) => {
-                    const data = new FormData();
-                    data.append('file', file);
-                    data.append('_token', document.querySelector('meta[name=csrf-token]').content);
-
-                    fetch('{{ route('admin.posts.upload-image') }}', {
-                        method: 'POST',
-                        headers: { 'Accept': 'application/json' },
-                        body: data
-                    })
-                    .then(async r => {
-                        const json = await r.json();
-                        if (!r.ok) throw new Error(json.error || json.message || 'Upload thất bại');
-                        return json;
-                    })
-                    .then(d => resolve({ default: d.location }))
-                    .catch(err => reject(err.message || 'Upload thất bại'));
-                }));
-            }
-
-            abort() {}
-        }
-
-        // 3 nút căn dọc nội dung ô bảng (Trên / Giữa / Dưới) trên thanh công cụ bảng.
-        // Dùng lại lệnh tableCellVerticalAlignment của plugin TableCellProperties.
-        function TableCellVerticalAlignButtons(editor) {
-            const buttons = [
-                ['cellAlignTop', 'top', 'Căn trên', IconAlignTop],
-                ['cellAlignMiddle', 'middle', 'Căn giữa (dọc)', IconAlignMiddle],
-                ['cellAlignBottom', 'bottom', 'Căn dưới', IconAlignBottom],
-            ];
-            buttons.forEach(([name, value, label, icon]) => {
-                editor.ui.componentFactory.add(name, locale => {
-                    const command = editor.commands.get('tableCellVerticalAlignment');
-                    const view = new ButtonView(locale);
-                    view.set({ label, icon, tooltip: true, isToggleable: true });
-                    view.bind('isEnabled').to(command, 'isEnabled');
-                    // Ô chưa đặt căn dọc = căn trên (khớp defaultProperties bên dưới và CSS bài viết).
-                    view.bind('isOn').to(command, 'value', v => (v || 'top') === value);
-                    view.on('execute', () => {
-                        editor.execute('tableCellVerticalAlignment', { value });
-                        editor.editing.view.focus();
-                    });
-                    return view;
-                });
-            });
-        }
-
-        // Bỏ thụt lề âm (vd style="margin-left:-100%" dán từ nơi khác hoặc sửa ở Source):
-        // IndentBlock giữ nguyên mọi giá trị margin-left => chữ bị đẩy ra ngoài ô bảng/khung bài.
-        // Post-fixer chạy cả khi nạp nội dung lẫn khi đang soạn, nên lưu lại là sạch.
-        function RemoveNegativeIndent(editor) {
-            editor.model.document.registerPostFixer(writer => {
-                let changed = false;
-                for (const root of editor.model.document.getRoots()) {
-                    for (const { item } of writer.createRangeIn(root)) {
-                        const indent = item.is('element') ? item.getAttribute('blockIndent') : null;
-                        if (typeof indent === 'string' && indent.trim().startsWith('-')) {
-                            writer.removeAttribute('blockIndent', item);
-                            changed = true;
-                        }
-                    }
-                }
-                return changed;
-            });
-        }
-
-        function ImageUploadAdapterPlugin(editor) {
-            editor.plugins.get('FileRepository').createUploadAdapter =
-                loader => new ImageUploadAdapter(loader);
-        }
-
-        let editor;
-
-        ClassicEditor.create(document.querySelector('#content'), {
-            licenseKey: 'GPL',
-            extraPlugins: [ImageUploadAdapterPlugin, TableCellVerticalAlignButtons, RemoveNegativeIndent],
-            plugins: [
-                Essentials, Autoformat, TextTransformation, PasteFromOffice,
-                Paragraph, Heading,
-                Bold, Italic, Underline, Strikethrough, Code, Subscript, Superscript, RemoveFormat,
-                Alignment,
-                FontSize, FontFamily, FontColor, FontBackgroundColor,
-                HorizontalLine,
-                Image, ImageCaption, ImageResize, ImageStyle, ImageToolbar, ImageUpload, AutoImage,
-                FileRepository,
-                Indent, IndentBlock,
-                Link, AutoLink,
-                List, ListProperties, TodoList,
-                MediaEmbed,
-                BlockQuote,
-                Table, TableToolbar, TableCaption, TableCellProperties, TableColumnResize, TableProperties,
-                CodeBlock,
-                FindAndReplace,
-                SourceEditing,
-                SpecialCharacters, SpecialCharactersEssentials
-            ],
-            toolbar: {
-                items: [
-                    'findAndReplace', '|',
-                    'heading', '|',
-                    'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', '|',
-                    'bold', 'italic', 'underline', 'strikethrough', 'code',
-                    'subscript', 'superscript', 'removeFormat', '|',
-                    'alignment', '|',
-                    'bulletedList', 'numberedList', 'todoList', '|',
-                    'outdent', 'indent', '|',
-                    'link', 'uploadImage', 'mediaEmbed',
-                    'insertTable', 'blockQuote', 'codeBlock',
-                    'horizontalLine', 'specialCharacters', '|',
-                    'undo', 'redo', '|',
-                    'sourceEditing'
-                ],
-                shouldNotGroupWhenFull: true
-            },
-            image: {
-                toolbar: [
-                    'imageStyle:inline', 'imageStyle:block', 'imageStyle:side', '|',
-                    'imageTextAlternative', 'toggleImageCaption', '|',
-                    'resizeImage'
-                ],
-                resizeOptions: [
-                    { name: 'resizeImage:original', value: null, label: 'Original' },
-                    { name: 'resizeImage:25', value: '25', label: '25%' },
-                    { name: 'resizeImage:50', value: '50', label: '50%' },
-                    { name: 'resizeImage:75', value: '75', label: '75%' }
-                ]
-            },
-            table: {
-                // Mặc định ô căn TRÊN (giống CSS bài viết). Mặc định gốc của CKEditor là 'middle'
-                // => bấm "Căn giữa" bị coi là bỏ định dạng, không ghi style nên không có tác dụng.
-                tableCellProperties: { defaultProperties: { verticalAlignment: 'top' } },
-                contentToolbar: [
-                    'tableColumn', 'tableRow', 'mergeTableCells',
-                    'tableProperties', 'tableCellProperties', '|',
-                    'cellAlignTop', 'cellAlignMiddle', 'cellAlignBottom'
-                ]
-            },
-            list: {
-                properties: { styles: true, startIndex: true, reversed: true }
-            },
-            fontFamily: {
-                options: [
-                    'default',
-                    'Arial, Helvetica, sans-serif',
-                    'Courier New, Courier, monospace',
-                    'Georgia, serif',
-                    'Tahoma, Geneva, sans-serif',
-                    'Times New Roman, Times, serif',
-                    'Trebuchet MS, Helvetica, sans-serif',
-                    'Verdana, Geneva, sans-serif'
-                ]
-            }
-        })
-        .then(ed => {
-            editor = ed;
-            ed.editing.view.change(writer => {
-                writer.setStyle('min-height', '480px', ed.editing.view.document.getRoot());
-            });
+    <script>
+        // Nút AI soạn lại cạnh ô chủ đề: mở hộp thoại của plugin airewrite (giống nút trên thanh công cụ).
+        document.getElementById('btn-ai-rewrite').addEventListener('click', function () {
+            CKEDITOR.instances.content.execCommand('aiRewrite');
         });
 
         // Nút AI gợi ý nội dung: gọi endpoint Claude, đổ HTML vào editor.
@@ -402,7 +209,7 @@
                 return data;
             })
             .then(data => {
-                editor.setData(data.content);
+                CKEDITOR.instances.content.setData(data.content); // vẫn hoàn tác được bằng Ctrl+Z
                 statusEl.textContent = 'Xong! Hãy đọc lại và chỉnh sửa trước khi đăng.';
             })
             .catch(err => {
