@@ -43,6 +43,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('posts/ai-generate', [PostController::class, 'aiGenerate'])
             ->middleware('throttle:10,1')
             ->name('posts.ai-generate');
+        // Bài dài được editor chia nhiều phần, mỗi phần một request => cho nhiều lượt hơn ai-generate.
+        Route::post('posts/ai-rewrite', [PostController::class, 'aiRewrite'])
+            ->middleware('throttle:40,1')
+            ->name('posts.ai-rewrite');
         Route::patch('posts/{post}/toggle-pin', [PostController::class, 'togglePin'])->name('posts.toggle-pin');
         Route::resource('posts', PostController::class)->except(['show']);
 

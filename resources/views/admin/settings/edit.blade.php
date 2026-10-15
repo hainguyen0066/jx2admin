@@ -101,6 +101,15 @@
                             @if (trim((string) $s->get($key, '')) === '')
                                 <p class="text-xs text-amber-600 mt-1">Chưa cấu hình — icon này đang hiện popup "Đang cập nhật".</p>
                             @endif
+                            @if ($key === 'download_apk')
+                                {{-- Route /tai-apk bên volam-laravel (ApkDownloadController) redirect tới link này; trống => về trang chủ. --}}
+                                <p class="text-xs text-gray-400 mt-1">
+                                    Link chia sẻ cố định:
+                                    <a href="{{ rtrim($frontendUrl, '/') }}/tai-apk" target="_blank" rel="noopener"
+                                       class="text-indigo-600 hover:underline break-all">{{ rtrim($frontendUrl, '/') }}/tai-apk</a>
+                                    — tự chuyển tới link APK ở trên.
+                                </p>
+                            @endif
                         </div>
                     @endforeach
                 </div>
