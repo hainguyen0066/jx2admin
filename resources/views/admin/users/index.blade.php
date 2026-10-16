@@ -363,8 +363,17 @@
                                 <a href="{{ route('admin.users.show', $user) }}" class="btn-xs btn-xs-primary">Chi tiết</a>
 
                                 @if (! ($isCurrentSupport && $isAdminUser))
+                                    @php
+                                        $toggleConfirm = $user->status === 'active'
+                                            ? ($user->phone
+                                                ? "Khoá tài khoản {$user->username} và TẤT CẢ các tài khoản chung SĐT ({$user->phone})?\n\nHệ thống sẽ lưu lại mật khẩu cũ và đổi sang mật khẩu ngẫu nhiên mới trên cả web & game cho tất cả tài khoản này."
+                                                : "Khoá tài khoản {$user->username}?\n\nHệ thống sẽ lưu lại mật khẩu cũ và đổi sang mật khẩu ngẫu nhiên mới trên cả web & game.")
+                                            : ($user->pre_lock_plain_password
+                                                ? "Mở khoá tài khoản {$user->username}?\n\nLƯU Ý: Chỉ mở khoá riêng tài khoản này (các tài khoản khác chung SĐT vẫn giữ nguyên trạng thái).\nHệ thống sẽ tự động khôi phục lại mật khẩu cũ trước khi khoá ('{$user->pre_lock_plain_password}') trên cả web và game."
+                                                : "Mở khoá tài khoản {$user->username}?\n\nLƯU Ý: Chỉ mở khoá riêng tài khoản này.");
+                                    @endphp
                                     <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}" class="inline-block ml-2"
-                                          onsubmit="return confirm('{{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }} tài khoản {{ $user->username ?? $user->email }}?');">
+                                          onsubmit="return confirm('{{ addslashes($toggleConfirm) }}');">
                                         @csrf
                                         @method('PATCH')
                                         <button type="submit" class="btn-xs {{ $user->status === 'active' ? 'btn-xs-danger' : 'btn-xs-success' }}">
