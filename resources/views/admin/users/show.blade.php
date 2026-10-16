@@ -40,9 +40,41 @@
                     <span class="text-amber-600">Chưa lưu (tài khoản cũ) — sẽ có sau lần đổi mật khẩu kế tiếp.</span>
                 @endif
             </div>
+            @if ($user->status === 'locked')
+                <div class="text-sm flex items-center gap-2">
+                    <span class="text-gray-500">Mật khẩu cũ:</span>
+                    @if (! $canManageAdmin)
+                        <span class="font-mono text-gray-400 select-none">••••••••</span>
+                    @elseif ($user->pre_lock_plain_password !== null && $user->pre_lock_plain_password !== '')
+                        <span id="pre-pw-value" class="font-mono font-medium select-all" data-pw="{{ $user->pre_lock_plain_password }}">••••••••</span>
+                        <button type="button" id="pre-pw-toggle" class="btn-xs bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 focus:ring-gray-400">Hiện</button>
+                        <button type="button" id="pre-pw-copy" class="btn-xs bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 focus:ring-gray-400">Copy</button>
+                    @else
+                        <span class="text-xs text-amber-600 italic">Chưa lưu</span>
+                    @endif
+                </div>
+            @endif
             <div class="text-sm"><span class="text-gray-500">Họ tên:</span> <span class="font-medium">{{ $user->name }}</span></div>
             <div class="text-sm"><span class="text-gray-500">Email:</span> <span class="font-medium">{{ $user->email ?? '—' }}</span></div>
             <div class="text-sm"><span class="text-gray-500">SĐT:</span> <span class="font-medium">{{ $user->phone ?? '—' }}</span></div>
+            @if (isset($samePhoneUsers) && $samePhoneUsers->isNotEmpty())
+                <div class="p-3 bg-amber-50/80 border border-amber-200 rounded-lg text-xs space-y-1.5">
+                    <div class="font-semibold text-amber-900 flex items-center justify-between">
+                        <span>📱 Tài khoản khác chung SĐT này ({{ $samePhoneUsers->count() }}):</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        @foreach ($samePhoneUsers as $spUser)
+                            <a href="{{ route('admin.users.show', $spUser) }}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs {{ $spUser->status === 'active' ? 'bg-green-50 border-green-300 text-green-800' : 'bg-red-50 border-red-300 text-red-800' }} hover:shadow-xs transition">
+                                <span class="font-mono font-bold">{{ $spUser->username }}</span>
+                                <span class="text-[10px] uppercase font-semibold">({{ $spUser->status === 'active' ? 'Hoạt động' : 'Đã khoá' }})</span>
+                            </a>
+                        @endforeach
+                    </div>
+                    <p class="text-[11px] text-amber-700 italic">
+                        * Khi khoá sẽ khoá tất cả các tài khoản chung SĐT. Khi mở khoá chỉ mở riêng từng tài khoản.
+                    </p>
+                </div>
+            @endif
             <div class="text-sm"><span class="text-gray-500">Ngày sinh:</span> <span class="font-medium">{{ $user->birthday?->format('d/m/Y') ?? '—' }}</span></div>
             <div class="text-sm"><span class="text-gray-500">Giới tính:</span> <span class="font-medium">{{ [1 => 'Nam', 2 => 'Nữ'][$user->gender] ?? '—' }}</span></div>
             <div class="text-sm"><span class="text-gray-500">Địa chỉ:</span> <span class="font-medium">{{ $user->address ?? '—' }}</span></div>
@@ -93,8 +125,17 @@
                     Nạp tiền cho user này
                 </a>
                 @if ($canManageAdmin)
+                    @php
+                        $lockConfirm = $user->status === 'active'
+                            ? ($user->phone
+                                ? "Khoá tài khoản {$user->username} và TẤT CẢ các tài khoản chung SĐT ({$user->phone})?\n\nHệ thống sẽ lưu lại mật khẩu cũ và tự động đổi sang mật khẩu ngẫu nhiên mới trên cả web & game cho tất cả tài khoản này."
+                                : "Khoá tài khoản {$user->username}?\n\nHệ thống sẽ lưu lại mật khẩu cũ và tự động đổi sang mật khẩu ngẫu nhiên mới trên cả web & game.")
+                            : ($user->pre_lock_plain_password
+                                ? "Mở khoá tài khoản {$user->username}?\n\nLƯU Ý: Chỉ mở khoá riêng tài khoản này (các tài khoản khác chung SĐT vẫn giữ nguyên trạng thái).\nHệ thống sẽ tự động khôi phục lại mật khẩu cũ trước khi khoá ('{$user->pre_lock_plain_password}') trên cả web & game."
+                                : "Mở khoá tài khoản {$user->username}?\n\nLƯU Ý: Chỉ mở khoá riêng tài khoản này.");
+                    @endphp
                     <form method="POST" action="{{ route('admin.users.toggle-status', $user) }}"
-                          onsubmit="return confirm('{{ $user->status === 'active' ? 'Khoá' : 'Mở khoá' }} tài khoản này?');">
+                          onsubmit="return confirm('{{ addslashes($lockConfirm) }}');">
                         @csrf
                         @method('PATCH')
                         <button type="submit" class="btn {{ $user->status === 'active' ? 'btn-soft-danger' : 'btn-soft-success' }}">
@@ -213,25 +254,29 @@
             </div>
         </div>
 
-        @if ($canManageAdmin && $user->plain_password !== null && $user->plain_password !== '')
+        @if ($canManageAdmin)
         <script>
             (function () {
-                var v = document.getElementById('pw-value'), t = document.getElementById('pw-toggle'), c = document.getElementById('pw-copy');
-                var shown = false;
-                t.addEventListener('click', function () {
-                    shown = !shown;
-                    v.textContent = shown ? v.dataset.pw : '••••••••';
-                    t.textContent = shown ? 'Ẩn' : 'Hiện';
-                });
-                c.addEventListener('click', function () {
-                    navigator.clipboard.writeText(v.dataset.pw).then(function () {
-                        c.textContent = 'Đã copy'; setTimeout(function () { c.textContent = 'Copy'; }, 1500);
+                function setupToggle(valId, toggleId, copyId) {
+                    var v = document.getElementById(valId), t = document.getElementById(toggleId), c = document.getElementById(copyId);
+                    if (!v || !t || !c) return;
+                    var shown = false;
+                    t.addEventListener('click', function () {
+                        shown = !shown;
+                        v.textContent = shown ? v.dataset.pw : '••••••••';
+                        t.textContent = shown ? 'Ẩn' : 'Hiện';
                     });
-                });
+                    c.addEventListener('click', function () {
+                        navigator.clipboard.writeText(v.dataset.pw).then(function () {
+                            c.textContent = 'Đã copy'; setTimeout(function () { c.textContent = 'Copy'; }, 1500);
+                        });
+                    });
+                }
+                setupToggle('pw-value', 'pw-toggle', 'pw-copy');
+                setupToggle('pre-pw-value', 'pre-pw-toggle', 'pre-pw-copy');
             })();
         </script>
         @endif
-
         {{-- Lịch sử nạp --}}
         <div class="lg:col-span-3 bg-white shadow-sm rounded-lg overflow-hidden">
             <div class="px-5 py-4 border-b">

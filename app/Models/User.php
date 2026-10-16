@@ -18,8 +18,8 @@ use Illuminate\Notifications\Notifiable;
 // code tin cậy (seeder, DepositController, UserController::toggleStatus...).
 // 'plain_password': mật khẩu dạng rõ, lưu theo yêu cầu vận hành để admin xem/tạo lại
 // tài khoản game. Luôn nằm trong Hidden để không bao giờ lọt ra JSON/API.
-#[Fillable(['name', 'username', 'email', 'phone', 'birthday', 'gender', 'address', 'password', 'plain_password'])]
-#[Hidden(['password', 'plain_password', 'remember_token'])]
+#[Fillable(['name', 'username', 'email', 'phone', 'birthday', 'gender', 'address', 'password', 'plain_password', 'pre_lock_plain_password'])]
+#[Hidden(['password', 'plain_password', 'pre_lock_plain_password', 'remember_token'])]
 #[ObservedBy([UserObserver::class])] // ghi lịch sử thay đổi thông tin (user_change_logs)
 class User extends Authenticatable
 {
@@ -126,5 +126,15 @@ class User extends Authenticatable
     public function gameKickLogs()
     {
         return $this->hasMany(GameKickLog::class)->latest('id');
+    }
+
+    /**
+     * Lịch sử thay đổi mật khẩu tài khoản (khoá rollpass, mở khoá khôi phục, đổi pass).
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\UserPasswordHistory>
+     */
+    public function passwordHistories()
+    {
+        return $this->hasMany(UserPasswordHistory::class)->latest('id');
     }
 }
