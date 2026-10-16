@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\UserPasswordHistory;
 use App\Services\AgencyReportService;
 use App\Services\GameApiService;
 use Illuminate\Http\JsonResponse;
@@ -303,7 +304,12 @@ class UserController extends Controller
             'agency_msg'    => $agencyMessage,
         ];
 
-        return view('admin.users.show', compact('user', 'deposits', 'knbStats'));
+        // Danh sách tài khoản khác chung SĐT (nếu có)
+        $samePhoneUsers = ! empty($user->phone)
+            ? User::where('phone', $user->phone)->where('id', '!=', $user->id)->get()
+            : collect();
+
+        return view('admin.users.show', compact('user', 'deposits', 'knbStats', 'samePhoneUsers'));
     }
 
     /**
@@ -392,89 +398,213 @@ class UserController extends Controller
     }
 
     /**
-     * Khoá / mở khoá tài khoản và tất cả các tài khoản liên quan (cùng SĐT).
-     * Khi khoá: tự động rollpass ngẫu nhiên mới và đồng bộ đổi pass trong game.
+     * Khoá tài khoản: khoá TẤT CẢ các tài khoản chung SĐT (nếu có SĐT).
+     * Mở khoá tài khoản: chỉ mở khoá DUY NHẤT tài khoản được chọn ($user).
+     *
+     * Khi khoá: lưu lại mật khẩu cũ, tự động rollpass ngẫu nhiên mới và đồng bộ đổi pass trong game cho tất cả tài khoản chung SĐT.
+     * Khi mở khoá: tự động khôi phục lại mật khẩu cũ trước khi khoá (cả web lẫn game) cho riêng tài khoản được chọn.
      */
     public function toggleStatus(Request $request, User $user, GameApiService $gameApi): RedirectResponse
     {
-        if ($user->id === $request->user('admin')->id && $user->role === 'admin') {
+        $admin = $request->user('admin');
+
+        if ($user->id === $admin->id && $user->role === 'admin') {
             return back()->with('error', 'Không thể khoá tài khoản của chính bạn.');
         }
 
         // Chặn Support khoá tài khoản cấp Admin
-        if ($user->role === 'admin' && $request->user('admin')->isSupport()) {
+        if ($user->role === 'admin' && $admin->isSupport()) {
             return back()->with('error', 'Tài khoản này ở cấp độ Admin. Support không thể khoá hoặc mở khoá.');
         }
 
         $newStatus = $user->status === 'locked' ? 'active' : 'locked';
-        $label = $newStatus === 'locked' ? 'khoá' : 'mở khoá';
 
-        // Lấy danh sách tài khoản cần xử lý (tài khoản này + tất cả tài khoản chung SĐT nếu có SĐT)
-        if (! empty($user->phone)) {
-            $targets = User::query()
-                ->where('phone', $user->phone)
-                ->where('role', '!=', 'admin') // Không khoá tài khoản Admin nếu vô tình trùng SĐT
-                ->get();
-        } else {
-            $targets = collect([$user]);
-        }
+        if ($newStatus === 'locked') {
+            // 1. KHI KHOÁ: Khoá tất cả tài khoản chung SĐT (nếu có SĐT)
+            $phone = trim((string) ($user->phone ?? ''));
 
-        $usernames = [];
-        $failedGamePass = [];
+            if ($phone !== '') {
+                // Lấy tất cả user cùng SĐT mà chưa bị khoá
+                $targetsToLock = User::where('phone', $phone)
+                    ->where('status', '!=', 'locked')
+                    ->get();
+            } else {
+                $targetsToLock = collect([$user]);
+            }
 
-        foreach ($targets as $target) {
-            $target->status = $newStatus;
+            // Đảm bảo $user luôn có trong danh sách nếu chưa bị khoá
+            if (! $targetsToLock->contains('id', $user->id) && $user->status !== 'locked') {
+                $targetsToLock->push($user);
+            }
 
-            // Nếu là hành động KHOÁ: tự động rollpass ngẫu nhiên mới (cả web lẫn game)
-            if ($newStatus === 'locked') {
+            // Lọc an toàn
+            $targetsToLock = $targetsToLock->filter(function (User $t) use ($admin) {
+                // Không khoá chính admin đang thao tác
+                if ($t->id === $admin->id && $t->role === 'admin') {
+                    return false;
+                }
+                // Support không khoá tài khoản Admin
+                if ($t->role === 'admin' && $admin->isSupport()) {
+                    return false;
+                }
+                return true;
+            });
+
+            if ($targetsToLock->isEmpty()) {
+                return back()->with('error', 'Không có tài khoản nào phù hợp để khoá.');
+            }
+
+            $lockedUsernames = [];
+            $failedGameUsers = [];
+
+            foreach ($targetsToLock as $target) {
+                $oldPlainPassword = $target->plain_password;
+                $preLockPass = $target->pre_lock_plain_password ?: $oldPlainPassword;
                 $randomPassword = Str::lower(Str::random(4)) . rand(1000, 9999) . Str::lower(Str::random(2));
+                $targetGameSynced = false;
+                $targetGameResponse = null;
 
-                // 1. Đổi trong game nếu đã có tài khoản game (hoặc có username)
+                // Đổi mật khẩu trong game sang mật khẩu ngẫu nhiên
                 if (! empty($target->username)) {
                     try {
                         $gameResult = $gameApi->changePassword($target->username, $randomPassword);
+                        $targetGameSynced = (bool) ($gameResult['ok'] ?? false);
+                        $targetGameResponse = $gameResult['message'] ?? null;
                         if (! $gameResult['ok']) {
                             Log::warning("Khoá tài khoản: Đổi mật khẩu game cho {$target->username} thất bại: " . ($gameResult['message'] ?? ''));
-                            $failedGamePass[] = $target->username;
+                            $failedGameUsers[] = "{$target->username} (" . ($gameResult['message'] ?? 'lỗi API') . ")";
                         } else {
                             $target->markGameSynced();
                         }
                     } catch (\Throwable $e) {
                         Log::error("Khoá tài khoản: Lỗi kết nối game API khi đổi pass cho {$target->username}: " . $e->getMessage());
-                        $failedGamePass[] = $target->username;
+                        $failedGameUsers[] = "{$target->username} (" . $e->getMessage() . ")";
+                        $targetGameResponse = $e->getMessage();
                     }
                 }
 
                 // 2. Lưu mật khẩu mới trên web
                 $target->forceFill([
-                    'password'       => Hash::make($randomPassword),
-                    'plain_password' => $randomPassword,
-                ]);
+                    'status'                  => 'locked',
+                    'password'                => Hash::make($randomPassword),
+                    'plain_password'          => $randomPassword,
+                    'pre_lock_plain_password' => $preLockPass,
+                ])->save();
+
+                // Ghi lịch sử thay đổi mật khẩu
+                try {
+                    UserPasswordHistory::create([
+                        'user_id'       => $target->id,
+                        'action'        => UserPasswordHistory::ACTION_LOCK_RANDOM,
+                        'old_password'  => $oldPlainPassword,
+                        'new_password'  => $randomPassword,
+                        'actor_type'    => 'admin',
+                        'actor_id'      => $admin->id,
+                        'actor_name'    => $admin->name ?? $admin->email,
+                        'ip'            => $request->ip(),
+                        'user_agent'    => mb_substr((string) $request->userAgent(), 0, 512),
+                        'game_synced'   => $targetGameSynced,
+                        'game_response' => $targetGameResponse,
+                        'note'          => $phone !== ''
+                            ? "Khoá tài khoản theo SĐT chung ({$phone}): lưu pass cũ & đổi mật khẩu ngẫu nhiên trên web và game"
+                            : 'Khoá tài khoản: lưu pass cũ & tự động đổi mật khẩu ngẫu nhiên trên web và game',
+                    ]);
+                } catch (\Throwable $e) {
+                    Log::warning("Khoá tài khoản: Không ghi được lịch sử mật khẩu cho {$target->username}: " . $e->getMessage());
+                }
+
+                // Huỷ session web của tài khoản này
+                try {
+                    DB::table('sessions')->where('user_id', $target->id)->delete();
+                } catch (\Throwable $e) {
+                    Log::warning("Khoá tài khoản: Huỷ session web cho {$target->username} thất bại: " . $e->getMessage());
+                }
+
+                $lockedUsernames[] = $target->username;
             }
 
-            $target->save();
-            $usernames[] = $target->username ?? $target->email ?? "#{$target->id}";
-        }
-
-        // Nếu là hành động KHOÁ: huỷ toàn bộ session web đang hoạt động của các tài khoản này
-        if ($newStatus === 'locked') {
-            try {
-                DB::table('sessions')->whereIn('user_id', $targets->pluck('id'))->delete();
-            } catch (\Throwable $e) {
-                Log::warning('Khoá tài khoản: Huỷ session web thất bại: ' . $e->getMessage());
+            if (count($lockedUsernames) > 1) {
+                $msg = "Đã khoá " . count($lockedUsernames) . " tài khoản chung SĐT {$phone} (" . implode(', ', $lockedUsernames) . "), lưu lại mật khẩu cũ và tự động đổi mật khẩu ngẫu nhiên mới trên cả web & game.";
+            } else {
+                $msg = "Đã khoá tài khoản " . implode(', ', $lockedUsernames) . ", lưu lại mật khẩu cũ và tự động đổi mật khẩu ngẫu nhiên mới (cả web & game).";
             }
-        }
 
-        $userListStr = implode(', ', $usernames);
-        $count = count($usernames);
-
-        if ($newStatus === 'locked') {
-            $msg = "Đã khoá {$count} tài khoản liên quan ({$userListStr}) và tự động đổi mật khẩu ngẫu nhiên mới.";
-            if (! empty($failedGamePass)) {
-                $msg .= " (Lưu ý: API game chưa đổi được pass cho: " . implode(', ', $failedGamePass) . ")";
+            if (! empty($failedGameUsers)) {
+                $msg .= " (Lưu ý: API game chưa đổi được pass cho: " . implode(', ', $failedGameUsers) . ")";
             }
         } else {
-            $msg = "Đã mở khoá {$count} tài khoản liên quan ({$userListStr}). Mật khẩu hiện tại có thể xem trong hồ sơ từng tài khoản.";
+            // 2. KHI MỞ KHOÁ: Chỉ mở khoá DUY NHẤT tài khoản được chọn ($user)
+            $oldPlainPassword = $user->plain_password;
+            $restorePassword = $user->pre_lock_plain_password;
+            $failedGamePass = false;
+            $gameSynced = false;
+            $gameResponse = null;
+
+            if (! empty($restorePassword)) {
+                // Đổi mật khẩu trong game về mật khẩu cũ
+                if (! empty($user->username)) {
+                    try {
+                        $gameResult = $gameApi->changePassword($user->username, $restorePassword);
+                        $gameSynced = (bool) ($gameResult['ok'] ?? false);
+                        $gameResponse = $gameResult['message'] ?? null;
+                        if (! $gameResult['ok']) {
+                            Log::warning("Mở khoá tài khoản: Khôi phục mật khẩu game cho {$user->username} thất bại: " . ($gameResult['message'] ?? ''));
+                            $failedGamePass = true;
+                        } else {
+                            $user->markGameSynced();
+                        }
+                    } catch (\Throwable $e) {
+                        Log::error("Mở khoá tài khoản: Lỗi kết nối game API khi khôi phục pass cho {$user->username}: " . $e->getMessage());
+                        $failedGamePass = true;
+                        $gameResponse = $e->getMessage();
+                    }
+                }
+
+                // Cập nhật mật khẩu trên web về mật khẩu cũ và xoá cờ pre_lock_plain_password
+                $user->forceFill([
+                    'status'                  => 'active',
+                    'password'                => Hash::make($restorePassword),
+                    'plain_password'          => $restorePassword,
+                    'pre_lock_plain_password' => null,
+                ])->save();
+
+                // Ghi lịch sử khôi phục mật khẩu
+                try {
+                    UserPasswordHistory::create([
+                        'user_id'       => $user->id,
+                        'action'        => UserPasswordHistory::ACTION_UNLOCK_RESTORE,
+                        'old_password'  => $oldPlainPassword,
+                        'new_password'  => $restorePassword,
+                        'actor_type'    => 'admin',
+                        'actor_id'      => $admin->id,
+                        'actor_name'    => $admin->name ?? $admin->email,
+                        'ip'            => $request->ip(),
+                        'user_agent'    => mb_substr((string) $request->userAgent(), 0, 512),
+                        'game_synced'   => $gameSynced,
+                        'game_response' => $gameResponse,
+                        'note'          => 'Mở khoá tài khoản: tự động khôi phục mật khẩu cũ trước khi khoá trên web và game (chỉ mở riêng tài khoản này)',
+                    ]);
+                } catch (\Throwable $e) {
+                    Log::warning("Mở khoá tài khoản: Không ghi được lịch sử mật khẩu cho {$user->username}: " . $e->getMessage());
+                }
+
+                $msg = "Đã mở khoá tài khoản {$user->username} và tự động khôi phục mật khẩu cũ trước khi khoá (cả web & game).";
+            } else {
+                // Không có mật khẩu cũ trước khi khoá (user cũ) -> mở khoá trạng thái và giữ pass hiện tại
+                $user->forceFill([
+                    'status' => 'active',
+                ])->save();
+
+                $msg = "Đã mở khoá tài khoản {$user->username}. (Tài khoản này không có mật khẩu cũ lưu trước đó nên giữ nguyên mật khẩu hiện tại).";
+            }
+
+            if (! empty($user->phone)) {
+                $msg .= " Lưu ý: Hệ thống chỉ mở khoá riêng tài khoản này, các tài khoản khác chung SĐT (nếu có) vẫn giữ nguyên trạng thái.";
+            }
+
+            if ($failedGamePass) {
+                $msg .= " (Cảnh báo: API game chưa khôi phục được pass cho tài khoản này: {$gameResponse})";
+            }
         }
 
         return back()->with('status', $msg);
@@ -547,11 +677,14 @@ class UserController extends Controller
             return back()->with('error', $msg);
         }
 
+        $oldPlainPassword = $user->plain_password;
+        $newPlainPassword = $request->input('password');
+
         // 2. Game đã đổi xong thì mới ghi mật khẩu mới xuống web.
         try {
             $user->forceFill([
-                'password'       => Hash::make($request->input('password')),
-                'plain_password' => $request->input('password'),
+                'password'       => Hash::make($newPlainPassword),
+                'plain_password' => $newPlainPassword,
                 'game_synced_at' => $user->game_synced_at ?? now(),
             ])->save();
         } catch (\Throwable $e) {
@@ -561,6 +694,26 @@ class UserController extends Controller
                 return response()->json(['success' => false, 'message' => $msg], 500);
             }
             return back()->with('error', $msg);
+        }
+
+        // Ghi lịch sử đổi mật khẩu
+        try {
+            UserPasswordHistory::create([
+                'user_id'       => $user->id,
+                'action'        => UserPasswordHistory::ACTION_ADMIN_CHANGE,
+                'old_password'  => $oldPlainPassword,
+                'new_password'  => $newPlainPassword,
+                'actor_type'    => 'admin',
+                'actor_id'      => $request->user('admin')?->id,
+                'actor_name'    => $request->user('admin')?->name ?? $request->user('admin')?->email,
+                'ip'            => $request->ip(),
+                'user_agent'    => mb_substr((string) $request->userAgent(), 0, 512),
+                'game_synced'   => true,
+                'game_response' => $result['message'] ?? null,
+                'note'          => $createdInGame ? 'Tạo mới tài khoản game và lưu mật khẩu trên web' : 'Admin đặt lại mật khẩu (web & game)',
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('UserController@changePassword: Không ghi được lịch sử mật khẩu: ' . $e->getMessage());
         }
 
         $successMsg = $createdInGame
