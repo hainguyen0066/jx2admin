@@ -10,7 +10,7 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {{-- Hồ sơ --}}
-        <div class="bg-white shadow-sm rounded-lg p-6 space-y-3">
+        <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6 space-y-3">
             <h2 class="font-semibold text-gray-800 mb-2">Thông tin tài khoản</h2>
             <div class="text-sm"><span class="text-gray-500">Tên đăng nhập:</span> <span class="font-medium">{{ $user->username ?? '—' }}</span></div>
             <div class="text-sm">
@@ -25,7 +25,7 @@
                     </span>
                 @endif
             </div>
-            <div class="text-sm flex items-center gap-2">
+            <div class="text-sm flex items-center gap-2 flex-wrap">
                 <span class="text-gray-500">Mật khẩu:</span>
                 @if (! $canManageAdmin)
                     <span class="font-mono text-gray-400 select-none">••••••••</span>
@@ -41,7 +41,7 @@
                 @endif
             </div>
             @if ($user->status === 'locked')
-                <div class="text-sm flex items-center gap-2">
+                <div class="text-sm flex items-center gap-2 flex-wrap">
                     <span class="text-gray-500">Mật khẩu cũ:</span>
                     @if (! $canManageAdmin)
                         <span class="font-mono text-gray-400 select-none">••••••••</span>
@@ -151,7 +151,7 @@
         {{-- Cột bên phải: Đổi mật khẩu + KNB đã nạp --}}
         <div class="lg:col-span-2 space-y-6">
             {{-- Đổi mật khẩu (web + trong game) --}}
-            <div class="bg-white shadow-sm rounded-lg p-6">
+            <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
                 <h2 class="font-semibold text-gray-800 mb-1">Đổi mật khẩu</h2>
                 @if (! $canManageAdmin)
                     <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-sm flex items-center gap-2 mt-3">
@@ -168,15 +168,15 @@
                           onsubmit="return confirm('Đổi mật khẩu tài khoản {{ $user->username }}?');"
                           class="flex flex-wrap items-start gap-3">
                         @csrf
-                        <div>
+                        <div class="w-full sm:w-auto">
                             <input type="text" name="password" value="{{ old('password') }}"
                                    placeholder="Mật khẩu mới (6-32 ký tự)" autocomplete="off"
-                                   class="w-72 rounded-md border-gray-300 shadow-sm text-sm">
+                                   class="w-full sm:w-72 rounded-md border-gray-300 shadow-sm text-sm">
                             @error('password')
                                 <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
                             @enderror
                         </div>
-                        <button type="submit" class="btn btn-primary" @disabled(empty($user->username))>
+                        <button type="submit" class="btn btn-primary w-full sm:w-auto" @disabled(empty($user->username))>
                             Đổi mật khẩu
                         </button>
                         @if (empty($user->username))
@@ -187,8 +187,8 @@
             </div>
 
             {{-- Thống kê KNB đã nạp --}}
-            <div class="bg-white shadow-sm rounded-lg p-6">
-                <div class="flex items-center justify-between pb-3 border-b mb-4">
+            <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b mb-4 gap-2">
                     <div>
                         <h2 class="font-semibold text-gray-800">KNB đã nạp vào tài khoản game</h2>
                         <p class="text-xs text-gray-400 mt-0.5">Tổng hợp từ KNB đổi trên Web và KNB nạp từ Đại lý</p>
@@ -282,34 +282,36 @@
             <div class="px-5 py-4 border-b">
                 <h2 class="font-semibold text-gray-800">Lịch sử nạp tiền</h2>
             </div>
-            <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-gray-500 text-left">
-                    <tr>
-                        <th class="px-5 py-3">Thời gian</th>
-                        <th class="px-5 py-3">Phương thức</th>
-                        <th class="px-5 py-3 text-right">Số tiền</th>
-                        <th class="px-5 py-3 text-right">KM</th>
-                        <th class="px-5 py-3 text-right">KPoint nhận</th>
-                        <th class="px-5 py-3">Trạng thái</th>
-                        <th class="px-5 py-3">Người xử lý</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y">
-                    @forelse ($deposits as $deposit)
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50 text-gray-500 text-left">
                         <tr>
-                            <td class="px-5 py-3 text-gray-500">{{ $deposit->created_at->format('d/m/Y H:i') }}</td>
-                            <td class="px-5 py-3">{{ \App\Models\Deposit::METHODS[$deposit->method] ?? $deposit->method }}</td>
-                            <td class="px-5 py-3 text-right">{{ number_format($deposit->amount) }} đ</td>
-                            <td class="px-5 py-3 text-right">{{ $deposit->promotion_percent }}%</td>
-                            <td class="px-5 py-3 text-right font-medium">{{ number_format($deposit->amount_received) }}</td>
-                            <td class="px-5 py-3"><x-deposit-status :status="$deposit->status" /></td>
-                            <td class="px-5 py-3 text-gray-500">{{ $deposit->processedBy?->name ?? 'Hệ thống' }}</td>
+                            <th class="px-5 py-3">Thời gian</th>
+                            <th class="px-5 py-3">Phương thức</th>
+                            <th class="px-5 py-3 text-right">Số tiền</th>
+                            <th class="px-5 py-3 text-right">KM</th>
+                            <th class="px-5 py-3 text-right">KPoint nhận</th>
+                            <th class="px-5 py-3">Trạng thái</th>
+                            <th class="px-5 py-3">Người xử lý</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Chưa có giao dịch nạp nào.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y">
+                        @forelse ($deposits as $deposit)
+                            <tr>
+                                <td class="px-5 py-3 text-gray-500">{{ $deposit->created_at->format('d/m/Y H:i') }}</td>
+                                <td class="px-5 py-3">{{ \App\Models\Deposit::METHODS[$deposit->method] ?? $deposit->method }}</td>
+                                <td class="px-5 py-3 text-right">{{ number_format($deposit->amount) }} đ</td>
+                                <td class="px-5 py-3 text-right">{{ $deposit->promotion_percent }}%</td>
+                                <td class="px-5 py-3 text-right font-medium">{{ number_format($deposit->amount_received) }}</td>
+                                <td class="px-5 py-3"><x-deposit-status :status="$deposit->status" /></td>
+                                <td class="px-5 py-3 text-gray-500">{{ $deposit->processedBy?->name ?? 'Hệ thống' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Chưa có giao dịch nạp nào.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
             <div class="p-4">{{ $deposits->links() }}</div>
         </div>
 
@@ -326,44 +328,46 @@
                     </a>
                 @endif
             </div>
-            <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-gray-500 text-left">
-                    <tr>
-                        <th class="px-5 py-3">Thời gian</th>
-                        <th class="px-5 py-3">Tài khoản / Nhân vật</th>
-                        <th class="px-5 py-3">Người thực hiện</th>
-                        <th class="px-5 py-3">Trạng thái</th>
-                        <th class="px-5 py-3">Mã kết quả</th>
-                        <th class="px-5 py-3">Thông báo GameServer</th>
-                        <th class="px-5 py-3 text-right"></th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    @forelse ($kickLogs as $kLog)
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50 text-gray-500 text-left">
                         <tr>
-                            <td class="px-5 py-3 text-gray-500 text-xs whitespace-nowrap">{{ $kLog->created_at->format('d/m/Y H:i:s') }}</td>
-                            <td class="px-5 py-3 font-medium">{{ $kLog->name }} @if($kLog->role_name)<span class="text-xs text-gray-400 block font-normal">{{ $kLog->role_name }}</span>@endif</td>
-                            <td class="px-5 py-3 text-xs text-gray-600">{{ $kLog->by }}</td>
-                            <td class="px-5 py-3 whitespace-nowrap">
-                                @if ($kLog->code === '1')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Đã kick</span>
-                                @elseif ($kLog->code === '0')
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Đang xử lý</span>
-                                @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Không thành công</span>
-                                @endif
-                            </td>
-                            <td class="px-5 py-3 font-mono text-xs text-gray-600">{{ $kLog->result ?? '—' }}</td>
-                            <td class="px-5 py-3 text-gray-600 max-w-xs truncate" title="{{ $kLog->msg }}">{{ $kLog->msg ?: '—' }}</td>
-                            <td class="px-5 py-3 text-right">
-                                <a href="{{ route('admin.game-kicks.show', $kLog) }}" class="btn-xs btn-xs-primary">Chi tiết</a>
-                            </td>
+                            <th class="px-5 py-3">Thời gian</th>
+                            <th class="px-5 py-3">Tài khoản / Nhân vật</th>
+                            <th class="px-5 py-3">Người thực hiện</th>
+                            <th class="px-5 py-3">Trạng thái</th>
+                            <th class="px-5 py-3">Mã kết quả</th>
+                            <th class="px-5 py-3">Thông báo GameServer</th>
+                            <th class="px-5 py-3 text-right"></th>
                         </tr>
-                    @empty
-                        <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Chưa có lịch sử kick game nào cho tài khoản này.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse ($kickLogs as $kLog)
+                            <tr>
+                                <td class="px-5 py-3 text-gray-500 text-xs whitespace-nowrap">{{ $kLog->created_at->format('d/m/Y H:i:s') }}</td>
+                                <td class="px-5 py-3 font-medium">{{ $kLog->name }} @if($kLog->role_name)<span class="text-xs text-gray-400 block font-normal">{{ $kLog->role_name }}</span>@endif</td>
+                                <td class="px-5 py-3 text-xs text-gray-600">{{ $kLog->by }}</td>
+                                <td class="px-5 py-3 whitespace-nowrap">
+                                    @if ($kLog->code === '1')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Đã kick</span>
+                                    @elseif ($kLog->code === '0')
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Đang xử lý</span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Không thành công</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3 font-mono text-xs text-gray-600">{{ $kLog->result ?? '—' }}</td>
+                                <td class="px-5 py-3 text-gray-600 max-w-xs truncate" title="{{ $kLog->msg }}">{{ $kLog->msg ?: '—' }}</td>
+                                <td class="px-5 py-3 text-right">
+                                    <a href="{{ route('admin.game-kicks.show', $kLog) }}" class="btn-xs btn-xs-primary">Chi tiết</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Chưa có lịch sử kick game nào cho tài khoản này.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </x-admin-layout>

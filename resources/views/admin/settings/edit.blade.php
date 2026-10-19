@@ -828,15 +828,17 @@
 
         <div class="bg-white shadow-sm rounded-lg p-6">
             <h2 class="font-semibold text-gray-800 text-base mb-1">Thông tin PHP / Laravel</h2>
-            <table class="text-sm text-gray-600 w-full">
-                <tbody class="divide-y divide-gray-100">
-                    <tr class="py-2"><td class="py-2 pr-4 text-gray-400 w-40">Laravel</td><td class="py-2 font-mono">{{ app()->version() }}</td></tr>
-                    <tr class="py-2"><td class="py-2 pr-4 text-gray-400">PHP</td><td class="py-2 font-mono">{{ PHP_VERSION }}</td></tr>
-                    <tr class="py-2"><td class="py-2 pr-4 text-gray-400">Môi trường</td><td class="py-2 font-mono">{{ app()->environment() }}</td></tr>
-                    <tr class="py-2"><td class="py-2 pr-4 text-gray-400">Cache driver</td><td class="py-2 font-mono">{{ config('cache.default') }}</td></tr>
-                    <tr class="py-2"><td class="py-2 pr-4 text-gray-400">Queue driver</td><td class="py-2 font-mono">{{ config('queue.default') }}</td></tr>
-                </tbody>
-            </table>
+            <div class="overflow-x-auto">
+                <table class="text-sm text-gray-600 w-full min-w-[320px]">
+                    <tbody class="divide-y divide-gray-100">
+                        <tr class="py-2"><td class="py-2 pr-4 text-gray-400 w-40">Laravel</td><td class="py-2 font-mono">{{ app()->version() }}</td></tr>
+                        <tr class="py-2"><td class="py-2 pr-4 text-gray-400">PHP</td><td class="py-2 font-mono">{{ PHP_VERSION }}</td></tr>
+                        <tr class="py-2"><td class="py-2 pr-4 text-gray-400">Môi trường</td><td class="py-2 font-mono">{{ app()->environment() }}</td></tr>
+                        <tr class="py-2"><td class="py-2 pr-4 text-gray-400">Cache driver</td><td class="py-2 font-mono">{{ config('cache.default') }}</td></tr>
+                        <tr class="py-2"><td class="py-2 pr-4 text-gray-400">Queue driver</td><td class="py-2 font-mono">{{ config('queue.default') }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

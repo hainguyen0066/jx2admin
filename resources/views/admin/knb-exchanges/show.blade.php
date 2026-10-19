@@ -6,7 +6,7 @@
         <a href="{{ route('admin.knb-exchanges.index') }}" class="text-sm text-indigo-600 hover:underline">&larr; Danh sách đổi KPoint</a>
     </div>
 
-    <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+    <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6 mb-6">
         <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
             <div><dt class="text-gray-500">Mã GD (txnid)</dt><dd class="font-mono">{{ $exchange->txnid ?? '—' }}</dd></div>
             <div><dt class="text-gray-500">Trạng thái</dt><dd><x-deposit-status :status="$exchange->status" /></dd></div>
@@ -37,7 +37,7 @@
                 <form method="POST" action="{{ route('admin.knb-exchanges.retry', $exchange) }}" class="mt-3"
                       onsubmit="return confirm('Gọi lại API nạp KNB cho giao dịch này?');">
                     @csrf
-                    <button type="submit" class="btn btn-primary">Thử lại</button>
+                    <button type="submit" class="btn btn-primary w-full sm:w-auto">Thử lại</button>
                 </form>
             </div>
         @elseif ($exchange->status === 'failed')
@@ -47,10 +47,10 @@
         @endif
     </div>
 
-    <div class="bg-white shadow-sm rounded-lg p-6">
+    <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
         <h2 class="font-semibold text-gray-800 text-base mb-3">Phản hồi từ API game</h2>
         @if ($exchange->game_response)
-            <pre class="bg-gray-50 rounded p-4 text-xs overflow-x-auto">{{ json_encode($exchange->game_response, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+            <pre class="bg-gray-50 rounded p-4 text-xs overflow-x-auto break-all whitespace-pre-wrap">{{ json_encode($exchange->game_response, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
         @else
             <p class="text-sm text-gray-400">Chưa có phản hồi.</p>
         @endif

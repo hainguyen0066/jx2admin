@@ -34,7 +34,8 @@
                     Gói được tự sắp xếp theo số tiền khi lưu. Frontend cập nhật trong khoảng 1 phút.
                 </p>
 
-                <table class="w-full text-sm">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm min-w-[500px]">
                     <thead>
                         <tr class="text-left text-gray-600 border-b">
                             <th class="py-2 pr-3 w-10">#</th>
@@ -65,10 +66,11 @@
                             </tr>
                         @endforeach
                     </tbody>
-                </table>
+                    </table>
+                </div>
             </div>
 
-            <button type="submit" class="btn btn-primary">
+            <button type="submit" class="btn btn-primary w-full sm:w-auto">
                 Lưu gói nạp
             </button>
         </form>

@@ -2,7 +2,7 @@
     <x-slot name="header">Tạo tài khoản người dùng</x-slot>
 
     <div class="max-w-3xl">
-        <div class="bg-white shadow-sm rounded-lg p-6">
+        <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
             <p class="text-xs text-gray-400 mb-5">
                 Tạo đồng thời tài khoản trên web và trong game. Không cần xác thực OTP, không bắt buộc email / số điện thoại.
                 Chỉ lưu user trên web khi máy chủ game đã tạo tài khoản thành công.
@@ -90,7 +90,7 @@
                     @if (auth('admin')->user()?->isAdmin())
                         <div class="md:col-span-2 p-3 bg-amber-50/50 border border-amber-200 rounded-lg">
                             <label class="block text-sm font-medium text-gray-700 mb-1">Cấp độ tài khoản</label>
-                            <div class="flex items-center gap-6">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
                                 <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
                                     <input type="radio" name="role" value="user" @checked(old('role', 'user') === 'user')
                                            class="text-indigo-600 focus:ring-indigo-500">
@@ -109,11 +109,11 @@
                     @endif
                 </div>
 
-                <div class="mt-6 flex items-center gap-3">
-                    <button type="submit" class="btn btn-primary">
+                <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <button type="submit" class="btn btn-primary w-full sm:w-auto text-center">
                         Tạo tài khoản
                     </button>
-                    <a href="{{ route('admin.users.index') }}" class="btn btn-secondary">
+                    <a href="{{ route('admin.users.index') }}" class="btn btn-secondary w-full sm:w-auto text-center">
                         Huỷ
                     </a>
                 </div>

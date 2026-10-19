@@ -1,15 +1,16 @@
 <x-admin-layout>
     <x-slot name="header">Content Blocks</x-slot>
 
-    <div class="flex justify-between items-center mb-4">
+    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4">
         <p class="text-sm text-gray-500">Quản lý các vùng nội dung HTML nhúng vào frontend.</p>
-        <a href="{{ route('admin.blocks.create') }}" class="btn btn-primary">
+        <a href="{{ route('admin.blocks.create') }}" class="btn btn-primary w-full sm:w-auto text-center shrink-0">
             + Tạo block mới
         </a>
     </div>
 
     <div class="bg-white shadow-sm rounded-lg overflow-hidden">
-        <table class="w-full text-sm text-left">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
             <thead class="bg-gray-50 text-gray-500 text-xs uppercase">
                 <tr>
                     <th class="px-4 py-3">Tên định danh</th>
@@ -47,7 +48,8 @@
                     </tr>
                 @endforelse
             </tbody>
-        </table>
+            </table>
+        </div>
     </div>
 
     <div class="mt-4">{{ $blocks->links() }}</div>

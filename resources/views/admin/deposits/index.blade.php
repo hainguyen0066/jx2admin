@@ -1,29 +1,31 @@
 <x-admin-layout>
     <x-slot name="header">Quản lý nạp tiền</x-slot>
 
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <form method="GET" action="{{ route('admin.deposits.index') }}" class="flex flex-wrap items-center gap-2">
-            <input type="date" name="from" value="{{ request('from') }}" class="rounded-md border-gray-300 shadow-sm text-sm">
-            <span class="text-gray-400 text-sm">đến</span>
-            <input type="date" name="to" value="{{ request('to') }}" class="rounded-md border-gray-300 shadow-sm text-sm">
-            <select name="method" class="rounded-md border-gray-300 shadow-sm text-sm">
+    <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <form method="GET" action="{{ route('admin.deposits.index') }}" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <div class="flex items-center gap-2">
+                <input type="date" name="from" value="{{ request('from') }}" class="rounded-md border-gray-300 shadow-sm text-sm flex-1 sm:flex-initial">
+                <span class="text-gray-400 text-sm">đến</span>
+                <input type="date" name="to" value="{{ request('to') }}" class="rounded-md border-gray-300 shadow-sm text-sm flex-1 sm:flex-initial">
+            </div>
+            <select name="method" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả phương thức</option>
                 @foreach ($methods as $value => $label)
                     <option value="{{ $value }}" @selected($method === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="completed" @selected($status === 'completed')>Hoàn tất</option>
                 <option value="all" @selected($status === 'all')>Tất cả trạng thái</option>
                 <option value="pending" @selected($status === 'pending')>Chờ xử lý</option>
                 <option value="failed" @selected($status === 'failed')>Thất bại</option>
             </select>
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Tài khoản..."
-                   class="rounded-md border-gray-300 shadow-sm text-sm w-40">
-            <button type="submit" class="btn btn-dark">Lọc</button>
+                   class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-40">
+            <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc</button>
         </form>
 
-        <a href="{{ route('admin.deposits.create') }}" class="btn btn-primary">
+        <a href="{{ route('admin.deposits.create') }}" class="btn btn-primary w-full sm:w-auto text-center shrink-0">
             + Nạp tiền cho user
         </a>
     </div>
