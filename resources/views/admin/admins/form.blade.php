@@ -41,8 +41,9 @@
                                     </div>
                                     <p class="text-xs text-gray-500 mt-1">
                                         • <strong>Không</strong> xem báo cáo tổng hợp & doanh thu.<br>
+                                        • <strong>Không</strong> có quyền nạp tiền / nạp KNB cho người chơi.<br>
                                         • <strong>Không</strong> xem pass, không đổi pass tài khoản cấp Admin.<br>
-                                        • Thao tác thoải mái với tài khoản người chơi (user).
+                                        • Thao tác hỗ trợ với tài khoản người chơi (user).
                                     </p>
                                 </div>
                             </label>
