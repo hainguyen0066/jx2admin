@@ -3,7 +3,7 @@
 
     <div class="max-w-2xl">
 
-        <div class="bg-white shadow-sm rounded-lg p-6">
+        <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
             <form method="POST" action="{{ $isEdit ? route('admin.admins.update', $admin) : route('admin.admins.store') }}">
                 @csrf
                 @if ($isEdit)
@@ -78,11 +78,11 @@
                     </div>
                 </div>
 
-                <div class="mt-6 flex items-center gap-3">
-                    <button type="submit" class="btn btn-primary">
+                <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <button type="submit" class="btn btn-primary w-full sm:w-auto text-center">
                         {{ $isEdit ? 'Cập nhật tài khoản' : 'Tạo tài khoản' }}
                     </button>
-                    <a href="{{ route('admin.admins.index') }}" class="btn btn-secondary">Huỷ</a>
+                    <a href="{{ route('admin.admins.index') }}" class="btn btn-secondary w-full sm:w-auto text-center">Huỷ</a>
                 </div>
             </form>
         </div>

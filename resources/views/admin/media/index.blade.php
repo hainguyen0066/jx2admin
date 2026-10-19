@@ -2,7 +2,7 @@
     <x-slot name="header">Quản lý Media</x-slot>
 
     {{-- Upload area --}}
-    <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+    <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6 mb-6">
         <h2 class="font-semibold text-gray-800 text-base mb-4">Upload ảnh lên CDN</h2>
 
         <div id="drop-zone"
@@ -27,14 +27,14 @@
     </div>
 
     {{-- Image grid --}}
-    <div class="bg-white shadow-sm rounded-lg p-6">
-        <div class="flex items-center justify-between mb-4">
+    <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <h2 class="font-semibold text-gray-800 text-base">
                 Tất cả ảnh
                 <span id="file-count" class="ml-2 text-xs font-normal text-gray-400">({{ count($files) }} ảnh)</span>
             </h2>
             <input type="text" id="search-input" placeholder="Tìm theo tên..."
-                   class="text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 w-48">
+                   class="text-sm border-gray-300 rounded-md shadow-sm focus:border-indigo-500 focus:ring-indigo-500 w-full sm:w-48">
         </div>
 
         <div id="image-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">

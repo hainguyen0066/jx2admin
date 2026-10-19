@@ -2,7 +2,7 @@
     <x-slot name="header">Sửa thông tin: {{ $user->username ?? $user->name }}</x-slot>
 
     <div class="max-w-3xl">
-        <div class="bg-white shadow-sm rounded-lg p-6">
+        <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
             <p class="text-xs text-gray-400 mb-5">
                 Sửa thông tin cá nhân trên web. Tên đăng nhập gắn với tài khoản game nên không đổi được;
                 đổi mật khẩu dùng form riêng ở trang hồ sơ. Mọi thay đổi được ghi vào lịch sử.
@@ -83,9 +83,9 @@
 
                 </div>
 
-                <div class="mt-6 flex items-center gap-3">
-                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
-                    <a href="{{ route('admin.users.show', $user) }}" class="btn btn-secondary">Huỷ</a>
+                <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <button type="submit" class="btn btn-primary w-full sm:w-auto text-center">Lưu thay đổi</button>
+                    <a href="{{ route('admin.users.show', $user) }}" class="btn btn-secondary w-full sm:w-auto text-center">Huỷ</a>
                 </div>
             </form>
         </div>

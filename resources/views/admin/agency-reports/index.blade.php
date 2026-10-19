@@ -7,10 +7,10 @@
     @endphp
 
     {{-- Bộ lọc --}}
-    <form method="GET" action="{{ route('admin.agency-reports.index') }}" class="mb-4 flex flex-wrap items-center gap-2">
+    <form method="GET" action="{{ route('admin.agency-reports.index') }}" class="mb-4 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
         <x-date-range-picker :from="$from" :to="$to" :max="$today" :max-days="\App\Services\AgencyReportService::MAX_DAYS" />
 
-        <select name="agency" class="rounded-lg border-gray-300 shadow-sm text-sm">
+        <select name="agency" class="rounded-lg border-gray-300 shadow-sm text-sm w-full sm:w-auto">
             <option value="">Tất cả đại lý</option>
             @foreach ($agencies as $a)
                 <option value="{{ $a['code'] }}" @selected($agency === $a['code'])>{{ $a['code'] }} — {{ $a['name'] }}</option>
@@ -20,7 +20,7 @@
             @endif
         </select>
 
-        <select name="game" class="rounded-lg border-gray-300 shadow-sm text-sm" title="Chỉ lọc phần KNB; KPoint thuộc ví đại lý, không gắn với game">
+        <select name="game" class="rounded-lg border-gray-300 shadow-sm text-sm w-full sm:w-auto" title="Chỉ lọc phần KNB; KPoint thuộc ví đại lý, không gắn với game">
             <option value="">Tất cả game</option>
             @foreach ($games as $g)
                 <option value="{{ $g }}" @selected($game === $g)>{{ $g }}</option>
@@ -30,7 +30,7 @@
             @endif
         </select>
 
-        <button type="submit" class="btn btn-primary">Xem</button>
+        <button type="submit" class="btn btn-primary w-full sm:w-auto">Xem</button>
     </form>
 
     @if ($errors->any())
@@ -116,9 +116,11 @@
         </div>
 
         {{-- Biểu đồ theo ngày --}}
-        <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+        <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6 mb-6">
             <h2 class="font-semibold text-gray-800 mb-4">KPoint theo ngày</h2>
-            <canvas id="agency-chart" height="90"></canvas>
+            <div class="relative h-60 sm:h-72">
+                <canvas id="agency-chart"></canvas>
+            </div>
         </div>
 
         {{-- Theo đại lý --}}
@@ -200,28 +202,30 @@
             <div class="px-5 py-4 border-b">
                 <h2 class="font-semibold text-gray-800">KNB theo game</h2>
             </div>
-            <table class="w-full text-sm">
-                <thead class="bg-gray-50 text-gray-500 text-left">
-                    <tr>
-                        <th class="px-5 py-3">Game</th>
-                        <th class="px-5 py-3 text-right">Số giao dịch</th>
-                        <th class="px-5 py-3 text-right">KNB đã nạp</th>
-                        <th class="px-5 py-3 text-right">KPoint đã dùng</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y">
-                    @forelse ($totals['knb']['by_game'] as $g)
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50 text-gray-500 text-left">
                         <tr>
-                            <td class="px-5 py-3 font-medium">{{ $g['game_code'] }}</td>
-                            <td class="px-5 py-3 text-right">{{ $n($g['count']) }}</td>
-                            <td class="px-5 py-3 text-right">{{ $n($g['knb_amount']) }}</td>
-                            <td class="px-5 py-3 text-right">{{ $n($g['kpoint_amount']) }}</td>
+                            <th class="px-5 py-3">Game</th>
+                            <th class="px-5 py-3 text-right">Số giao dịch</th>
+                            <th class="px-5 py-3 text-right">KNB đã nạp</th>
+                            <th class="px-5 py-3 text-right">KPoint đã dùng</th>
                         </tr>
-                    @empty
-                        <tr><td colspan="4" class="px-5 py-6 text-center text-gray-400">Không có giao dịch KNB trong khoảng này.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y">
+                        @forelse ($totals['knb']['by_game'] as $g)
+                            <tr>
+                                <td class="px-5 py-3 font-medium">{{ $g['game_code'] }}</td>
+                                <td class="px-5 py-3 text-right">{{ $n($g['count']) }}</td>
+                                <td class="px-5 py-3 text-right">{{ $n($g['knb_amount']) }}</td>
+                                <td class="px-5 py-3 text-right">{{ $n($g['kpoint_amount']) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="4" class="px-5 py-6 text-center text-gray-400">Không có giao dịch KNB trong khoảng này.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         {{-- Chi tiết từng ngày --}}
@@ -274,24 +278,54 @@
 
         <script src="{{ asset('vendor/chartjs/chart.umd.js') }}"></script>
         <script>
+            const isMobile = window.innerWidth < 640;
             new Chart(document.getElementById('agency-chart'), {
                 type: 'bar',
                 data: {
                     labels: @json(array_map(fn ($d) => \Carbon\Carbon::parse($d)->format('d/m'), array_keys($byDay))),
                     datasets: [
-                        { label: 'Nạp VNPAY', data: @json(array_column($byDay, 'vnpay')), backgroundColor: '#4f46e5', stack: 'in' },
-                        { label: 'Admin cộng', data: @json(array_column($byDay, 'manual')), backgroundColor: '#a5b4fc', stack: 'in' },
-                        { label: 'Dùng đổi KNB', data: @json(array_column($byDay, 'consumed')), backgroundColor: '#f59e0b', stack: 'out' }
+                        { label: 'Nạp VNPAY', data: @json(array_column($byDay, 'vnpay')), backgroundColor: '#4f46e5', stack: 'in', maxBarThickness: isMobile ? 16 : 24 },
+                        { label: 'Admin cộng', data: @json(array_column($byDay, 'manual')), backgroundColor: '#a5b4fc', stack: 'in', maxBarThickness: isMobile ? 16 : 24 },
+                        { label: 'Dùng đổi KNB', data: @json(array_column($byDay, 'consumed')), backgroundColor: '#f59e0b', stack: 'out', maxBarThickness: isMobile ? 16 : 24 }
                     ]
                 },
                 options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: isMobile ? 11 : 12 }
+                            }
+                        },
                         tooltip: { callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y.toLocaleString('vi-VN') } }
                     },
                     scales: {
-                        x: { stacked: true },
-                        y: { stacked: true, beginAtZero: true, ticks: { callback: value => value.toLocaleString('vi-VN') } }
+                        x: {
+                            stacked: true,
+                            ticks: {
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: isMobile ? 6 : 14,
+                                font: { size: isMobile ? 10 : 12 }
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: {
+                                font: { size: isMobile ? 10 : 12 },
+                                callback: function(val) {
+                                    if (val >= 1000000) return (val / 1000000).toLocaleString('vi-VN') + ' tr';
+                                    if (val >= 1000) return (val / 1000).toLocaleString('vi-VN') + ' k';
+                                    return val.toLocaleString('vi-VN');
+                                }
+                            }
+                        }
                     }
                 }
             });

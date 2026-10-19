@@ -4,7 +4,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- Form nạp tay (Momo / Ngân hàng / CTV) --}}
         {{-- Khoá nút ngay khi form thật sự gửi đi (sau confirm + kiểm tra required), chống bấm 2 lần. --}}
-        <form method="POST" action="{{ route('admin.deposits.store') }}" class="bg-white shadow-sm rounded-lg p-6"
+        <form method="POST" action="{{ route('admin.deposits.store') }}" class="bg-white shadow-sm rounded-lg p-4 sm:p-6"
               onsubmit="var b = this.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Đang nạp...';">
             <h2 class="font-semibold text-gray-800 mb-4">Nạp thủ công</h2>
 
@@ -101,7 +101,7 @@
 
         {{-- Công cụ tạo link thanh toán gateway (test sandbox) --}}
         <div class="space-y-4">
-            <form method="POST" action="{{ route('admin.deposits.payment-link') }}" class="bg-white shadow-sm rounded-lg p-6">
+            <form method="POST" action="{{ route('admin.deposits.payment-link') }}" class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
                 <h2 class="font-semibold text-gray-800 mb-1">Tạo link thanh toán thử (gateway)</h2>
                 <p class="text-sm text-gray-500 mb-4">
                     Tạo giao dịch pending và link/QR thanh toán sandbox VNPay hoặc VNPT Pay.
@@ -138,7 +138,7 @@
             </form>
 
             @if (session('payment_url'))
-                <div class="bg-white shadow-sm rounded-lg p-6">
+                <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
                     <h3 class="font-semibold text-gray-800 mb-2">Link thanh toán</h3>
                     <a href="{{ session('payment_url') }}" target="_blank" rel="noopener"
                        class="block break-all text-sm text-indigo-600 hover:underline">
@@ -148,7 +148,7 @@
             @endif
 
             @if (session('payment_qr'))
-                <div class="bg-white shadow-sm rounded-lg p-6">
+                <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
                     <h3 class="font-semibold text-gray-800 mb-2">Dữ liệu QR (VNPT Pay)</h3>
                     <code class="block break-all text-xs text-gray-600">{{ session('payment_qr') }}</code>
                 </div>

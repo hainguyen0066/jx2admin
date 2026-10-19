@@ -3,14 +3,14 @@
 
 
     <div class="mb-4">
-        <a href="{{ route('admin.users.create') }}" class="btn btn-primary">
+        <a href="{{ route('admin.users.create') }}" class="btn btn-primary w-full sm:w-auto text-center inline-block">
             + Tạo tài khoản
         </a>
     </div>
 
     {{-- Bước 2: hỏi checkuser.php cho user chưa đánh dấu (theo bộ lọc q/status đang xem), chỉ đánh dấu, không tạo/đổi gì --}}
     @php $pending = $gameStats['none']; $synced = $gameStats['total'] - $gameStats['none']; @endphp
-    <div class="mb-5 rounded-lg border-2 p-4 md:p-5 flex flex-wrap items-center gap-4 shadow-sm
+    <div class="mb-5 rounded-lg border-2 p-4 md:p-5 flex flex-col sm:flex-row sm:items-center gap-4 shadow-sm
                 {{ $pending > 0 ? 'bg-amber-50 border-amber-400' : 'bg-emerald-50 border-emerald-300' }}">
         <div class="flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center
                     {{ $pending > 0 ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600' }}">
@@ -23,7 +23,7 @@
             </svg>
         </div>
 
-        <div class="flex-1 min-w-[220px]">
+        <div class="flex-1 min-w-0">
             <h2 class="font-bold text-base {{ $pending > 0 ? 'text-amber-800' : 'text-emerald-800' }}">
                 Kiểm tra tài khoản Ingame
             </h2>
@@ -45,13 +45,13 @@
             </div>
         </div>
 
-        <form method="POST" action="{{ route('admin.users.check-game') }}" class="flex-shrink-0"
+        <form method="POST" action="{{ route('admin.users.check-game') }}" class="w-full sm:w-auto flex-shrink-0"
               onsubmit="return confirm('Kiểm tra tài khoản game cho tối đa 50 user chưa đánh dấu (theo bộ lọc hiện tại)?');">
             @csrf
             <input type="hidden" name="q" value="{{ request('q') }}">
             <input type="hidden" name="status" value="{{ request('status') }}">
             <button type="submit"
-                    class="btn text-base
+                    class="btn text-base w-full sm:w-auto
                            {{ $pending > 0
                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-300 ring-offset-2 ring-offset-amber-50 animate-pulse hover:animate-none focus:ring-emerald-500'
                                : 'bg-gray-200 text-gray-500 cursor-not-allowed shadow-none' }}"
@@ -68,20 +68,20 @@
         </form>
     </div>
 
-    <form method="GET" action="{{ route('admin.users.index') }}" class="mb-4 flex flex-wrap items-center gap-2">
+    <form method="GET" action="{{ route('admin.users.index') }}" class="mb-4 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
         <input type="text" name="q" value="{{ request('q') }}" placeholder="Tìm username / tên / email / SĐT..."
-               class="rounded-md border-gray-300 shadow-sm text-sm w-64">
-        <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm">
+               class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-64">
+        <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
             <option value="">Tất cả trạng thái</option>
             <option value="active" @selected(request('status') === 'active')>Hoạt động</option>
             <option value="locked" @selected(request('status') === 'locked')>Đã khoá</option>
         </select>
-        <select name="game" class="rounded-md border-gray-300 shadow-sm text-sm">
+        <select name="game" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
             <option value="">TK game: tất cả</option>
             <option value="none" @selected(request('game') === 'none')>⚠ Chưa có TK game</option>
             <option value="ok" @selected(request('game') === 'ok')>✔ Đã có TK game</option>
         </select>
-        <button type="submit" class="btn btn-dark">Lọc</button>
+        <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc</button>
     </form>
 
     @php
@@ -417,7 +417,7 @@
                      x-transition:leave="ease-in duration-200"
                      x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
                      x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                     class="relative inline-block w-full max-w-md p-6 my-8 overflow-hidden text-left align-middle bg-white rounded-2xl shadow-2xl transform transition-all border border-gray-100">
+                     class="relative inline-block w-full max-w-md p-4 sm:p-6 my-4 sm:my-8 overflow-hidden text-left align-middle bg-white rounded-2xl shadow-2xl transform transition-all border border-gray-100">
 
                     <div class="flex items-center justify-between border-b pb-3 mb-4">
                         <div>
@@ -483,14 +483,14 @@
                         </div>
                     </div>
 
-                    <div class="mt-6 flex items-center justify-end gap-2 border-t pt-4">
+                    <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 border-t pt-4">
                         <button type="button" @click="closeModal()"
-                                class="btn-sm btn-secondary"
+                                class="btn-sm btn-secondary w-full sm:w-auto text-center"
                                 :disabled="isSubmitting">
                             Huỷ
                         </button>
                         <button type="button" @click="submitChangePassword()"
-                                class="btn-sm btn-primary min-w-[130px]"
+                                class="btn-sm btn-primary w-full sm:w-auto text-center min-w-[130px]"
                                 :disabled="isSubmitting || modalPassword.trim().length < 6">
                             <svg x-show="isSubmitting" class="w-4 h-4 animate-spin -ml-1 mr-1" fill="none" viewBox="0 0 24 24" style="display: none;">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

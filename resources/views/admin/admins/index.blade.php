@@ -2,25 +2,26 @@
     <x-slot name="header">Tài khoản Quản trị & Hỗ trợ</x-slot>
 
 
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <form method="GET" action="{{ route('admin.admins.index') }}" class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+        <form method="GET" action="{{ route('admin.admins.index') }}" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Tìm tên / email quản trị..."
-                   class="rounded-md border-gray-300 shadow-sm text-sm w-64">
-            <select name="role" class="rounded-md border-gray-300 shadow-sm text-sm">
+                   class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-64">
+            <select name="role" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả vai trò</option>
                 <option value="admin" @selected(request('role') === 'admin')>Quản trị viên (Admin)</option>
                 <option value="support" @selected(request('role') === 'support')>Hỗ trợ viên (Support)</option>
             </select>
-            <button type="submit" class="btn btn-dark">Lọc</button>
+            <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc</button>
         </form>
 
-        <a href="{{ route('admin.admins.create') }}" class="btn btn-primary">
+        <a href="{{ route('admin.admins.create') }}" class="btn btn-primary w-full sm:w-auto text-center shrink-0">
             + Thêm tài khoản quản trị
         </a>
     </div>
 
     <div class="bg-white shadow-sm rounded-lg overflow-hidden">
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-500 text-left">
                 <tr>
                     <th class="px-5 py-3 w-16">ID</th>
@@ -79,7 +80,8 @@
                     <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Không tìm thấy tài khoản quản trị nào.</td></tr>
                 @endforelse
             </tbody>
-        </table>
+            </table>
+        </div>
     </div>
 
     <div class="mt-4">{{ $admins->links() }}</div>
