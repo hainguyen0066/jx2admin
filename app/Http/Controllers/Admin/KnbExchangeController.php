@@ -52,8 +52,12 @@ class KnbExchangeController extends Controller
      * `php artisan knb:retry-pending --id=` bên volam-laravel. An toàn khi bấm
      * nhiều lần: txnid không đổi nên server game không cộng KNB trùng.
      */
-    public function retry(KnbExchange $knbExchange, GameApiService $gameApi, KnbExchangeSettlementService $settlement): RedirectResponse
+    public function retry(Request $request, KnbExchange $knbExchange, GameApiService $gameApi, KnbExchangeSettlementService $settlement): RedirectResponse
     {
+        if ($request->user('admin')?->isSupport()) {
+            abort(403, 'Bạn không có quyền gọi lại API nạp KNB (chỉ dành cho Quản trị viên).');
+        }
+
         if ($knbExchange->status !== 'pending' || ! $knbExchange->txnid) {
             return back()->with('error', 'Chỉ gọi lại được giao dịch đang chờ xử lý.');
         }

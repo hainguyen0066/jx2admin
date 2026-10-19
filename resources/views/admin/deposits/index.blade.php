@@ -25,9 +25,11 @@
             <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc</button>
         </form>
 
-        <a href="{{ route('admin.deposits.create') }}" class="btn btn-primary w-full sm:w-auto text-center shrink-0">
-            + Nạp tiền cho user
-        </a>
+        @if (! auth('admin')->user()?->isSupport())
+            <a href="{{ route('admin.deposits.create') }}" class="btn btn-primary w-full sm:w-auto text-center shrink-0">
+                + Nạp tiền cho user
+            </a>
+        @endif
     </div>
 
     <div class="bg-white shadow-sm rounded-lg overflow-x-auto">

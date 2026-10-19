@@ -33,12 +33,18 @@
         @if ($exchange->status === 'pending')
             <div class="mt-6 p-3 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-800">
                 Kết quả lần gọi API trước không rõ ràng nên KPoint của người chơi đang được giữ.
-                Bấm "Thử lại" để gọi lại với cùng mã GD — server game không cộng KNB trùng.
-                <form method="POST" action="{{ route('admin.knb-exchanges.retry', $exchange) }}" class="mt-3"
-                      onsubmit="return confirm('Gọi lại API nạp KNB cho giao dịch này?');">
-                    @csrf
-                    <button type="submit" class="btn btn-primary w-full sm:w-auto">Thử lại</button>
-                </form>
+                @if (! auth('admin')->user()?->isSupport())
+                    Bấm "Thử lại" để gọi lại với cùng mã GD — server game không cộng KNB trùng.
+                    <form method="POST" action="{{ route('admin.knb-exchanges.retry', $exchange) }}" class="mt-3"
+                          onsubmit="return confirm('Gọi lại API nạp KNB cho giao dịch này?');">
+                        @csrf
+                        <button type="submit" class="btn btn-primary w-full sm:w-auto">Thử lại</button>
+                    </form>
+                @else
+                    <p class="mt-2 text-xs text-yellow-700 italic">
+                        🔒 Tài khoản Support không có quyền gọi lại API nạp KNB. Vui lòng liên hệ Quản trị viên để xử lý.
+                    </p>
+                @endif
             </div>
         @elseif ($exchange->status === 'failed')
             <p class="mt-6 text-sm text-gray-500">

@@ -121,9 +121,11 @@
                 <a href="{{ route('admin.game-kicks.index') }}?q={{ urlencode($user->username ?? '') }}" class="btn btn-secondary">
                     Log Kick Game
                 </a>
-                <a href="{{ route('admin.deposits.create') }}?account={{ urlencode($user->email ?? $user->phone) }}" class="btn btn-primary">
-                    Nạp tiền cho user này
-                </a>
+                @if (! $isSupport)
+                    <a href="{{ route('admin.deposits.create') }}?account={{ urlencode($user->email ?? $user->phone) }}" class="btn btn-primary">
+                        Nạp tiền cho user này
+                    </a>
+                @endif
                 @if ($canManageAdmin)
                     @php
                         $lockConfirm = $user->status === 'active'

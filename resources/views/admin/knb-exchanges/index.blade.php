@@ -83,7 +83,7 @@
                         <td class="px-4 py-3 whitespace-nowrap text-right">
                             <a href="{{ route('admin.knb-exchanges.show', $ex) }}" class="btn-xs btn-xs-primary">Chi
                                 tiết</a>
-                            @if ($ex->status === 'pending')
+                            @if ($ex->status === 'pending' && ! auth('admin')->user()?->isSupport())
                                 <form method="POST" action="{{ route('admin.knb-exchanges.retry', $ex) }}"
                                     class="inline ml-1.5"
                                     onsubmit="return confirm('Gọi lại API nạp KNB cho giao dịch #{{ $ex->id }}?');">
