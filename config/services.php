@@ -103,4 +103,20 @@ return [
         'timeout' => (int) env('GAME_KICK_TIMEOUT', 30),
     ],
 
+    // Woni SMS (Worldfone/Southtelecom) — gửi OTP qua tin nhắn SMS viễn thông.
+    'woni_sms' => [
+        'fake_otp' => (bool) env('WONI_SMS_FAKE_OTP', false),
+        'base_url' => env('WONI_SMS_BASE_URL', 'https://woni.worldfone.cloud'),
+        'api_key' => env('WONI_SMS_API_KEY', ''),
+        'program_code' => env('WONI_SMS_PROGRAM_CODE', 'ST_KYC_LOHI'),
+        'debug' => env('WONI_SMS_DEBUG', false),
+        'timeout' => 30,
+    ],
+
+    // Cloudflare Purge Cache API
+    'cloudflare' => [
+        'zone_id'   => env('CLOUDFLARE_ZONE_ID', ''),
+        'api_token' => env('CLOUDFLARE_API_TOKEN', ''),
+    ],
+
 ];

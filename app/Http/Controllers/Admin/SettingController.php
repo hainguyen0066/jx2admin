@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\CdnService;
+use App\Services\CloudflareService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -22,17 +23,19 @@ use Illuminate\View\View;
  */
 class SettingController extends Controller
 {
-    public function edit(): View
+    public function edit(CloudflareService $cfService): View
     {
-        $s           = Setting::query()->pluck('value', 'key');
-        $isDown      = ($s->get('maintenance_mode') ?? '0') === '1';
-        $frontendUrl = env('FRONTEND_URL', 'http://127.0.0.1:8010');
+        $s            = Setting::query()->pluck('value', 'key');
+        $isDown       = ($s->get('maintenance_mode') ?? '0') === '1';
+        $frontendUrl  = env('FRONTEND_URL', 'http://127.0.0.1:8010');
+        $cfConfigured = $cfService->isConfigured();
 
         return view('admin.settings.edit', [
             's'                 => $s,
             'isDown'            => $isDown,
             'maintenanceSecret' => $s->get('maintenance_secret', ''),
             'frontendUrl'       => $frontendUrl,
+            'cfConfigured'      => $cfConfigured,
         ]);
     }
 
@@ -262,7 +265,7 @@ class SettingController extends Controller
             ->with('active_tab', 'chung');
     }
 
-    public function clearCache(Request $request): RedirectResponse
+    public function clearCache(Request $request, CloudflareService $cfService): RedirectResponse
     {
         $types = $request->input('types', []);
 
@@ -288,9 +291,40 @@ class SettingController extends Controller
             $ran[] = 'Route cache';
         }
 
+        if (in_array('cloudflare', $types, true)) {
+            $cfRes = $cfService->purgeEverything();
+            if ($cfRes['ok']) {
+                $ran[] = 'Cloudflare Cache (Purge Everything)';
+            } else {
+                $ran[] = 'Cloudflare Cache (thất bại: ' . $cfRes['message'] . ')';
+            }
+        }
+
         return redirect()->route('admin.settings.edit')
             ->with('status', 'Đã xóa: ' . implode(', ', $ran) . '.')
-            ->with('active_tab', 'system');
+            ->with('active_tab', $request->input('_tab', 'system'));
+    }
+
+    /**
+     * Xóa cache Cloudflare theo yêu cầu: Purge Everything hoặc theo URL.
+     */
+    public function purgeCloudflare(Request $request, CloudflareService $cfService): RedirectResponse
+    {
+        $type = $request->input('type', 'everything');
+
+        if ($type === 'urls') {
+            $raw  = (string) $request->input('urls', '');
+            $urls = array_filter(array_map('trim', preg_split('/\R/', $raw)));
+            $res  = $cfService->purgeUrls($urls);
+        } else {
+            $res = $cfService->purgeEverything();
+        }
+
+        $tab = $request->input('_tab', 'cloudflare');
+
+        return redirect()->route('admin.settings.edit')
+            ->with($res['ok'] ? 'status' : 'error', $res['message'])
+            ->with('active_tab', $tab);
     }
 
     /**
