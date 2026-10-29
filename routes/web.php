@@ -109,6 +109,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('settings/deposit', [SettingController::class, 'toggleDeposit'])->name('settings.deposit');
             Route::post('settings/whitelist', [SettingController::class, 'saveWhitelist'])->name('settings.whitelist');
             Route::post('settings/clear-cache', [SettingController::class, 'clearCache'])->name('settings.cache.clear');
+            Route::post('settings/cloudflare/purge', [SettingController::class, 'purgeCloudflare'])->name('settings.cloudflare.purge');
             Route::post('settings/change-password', [SettingController::class, 'changePassword'])->name('settings.change-password');
         });
     });

@@ -20,6 +20,7 @@
             'zalo'        => 'Zalo OA',
             'payment'     => 'Thanh toán',
             'cdn'         => 'CDN',
+            'cloudflare'  => 'Cloudflare (Cache)',
             'ai'          => 'AI Claude',
             'game'        => 'Game API',
             'maintenance' => 'Bảo trì',
@@ -553,6 +554,126 @@
     </div>
 
     {{-- =============================================================== --}}
+    {{-- TAB: CLOUDFLARE (CACHE)                                          --}}
+    {{-- =============================================================== --}}
+    <div id="tab-cloudflare" class="tab-panel hidden">
+        <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-gray-100 gap-3">
+                <div>
+                    <h2 class="font-semibold text-gray-800 text-base">Xoá Cache Cloudflare & Máy chủ (Purge Cache)</h2>
+                    <p class="text-sm text-gray-500 mt-0.5">
+                        Xoá cache CDN trên Cloudflare để người chơi lập tức thấy link tải mới, giao diện hoặc tin tức mới nhất mà không cần đợi cache hết hạn.
+                    </p>
+                </div>
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Đã kết nối Cloudflare
+                    </span>
+                </div>
+            </div>
+
+            <div class="py-4 space-y-6">
+                @if ($s->get('cloudflare_last_purged_at'))
+                    <p class="text-xs text-gray-500 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        </svg>
+                        Lần xoá cache gần nhất: <strong class="text-gray-800">{{ $s->get('cloudflare_last_purged_at') }}</strong>
+                    </p>
+                @endif
+
+                {{-- 1. XOÁ THEO LINK CỤ THỂ (ĐƯA LÊN TRÊN) --}}
+                <div class="p-5 bg-white border border-indigo-100 rounded-xl shadow-sm ring-1 ring-indigo-50"
+                     x-data="{
+                         urlsText: '',
+                         setHomeUrl() {
+                             const home = 'https://tinhtrongthienha.vn/';
+                             if (!this.urlsText.includes(home)) {
+                                 this.urlsText = (this.urlsText ? this.urlsText.trim() + '\n' : '') + home;
+                             }
+                         }
+                     }">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+                                </svg>
+                                Xoá Cache theo từng URL cụ thể (Khuyên dùng)
+                            </h3>
+                            <p class="text-xs text-gray-500 mt-1 leading-relaxed">
+                                Dùng khi bạn vừa thay đổi <strong>Link tải APK / App Store / bài viết</strong> trên Trang chủ hoặc một trang nhất định. Chỉ xoá cache các trang này nên website vẫn giữ tốc độ tải tối đa cho người chơi.
+                            </p>
+                        </div>
+                        <div class="shrink-0">
+                            <button type="button" @click="setHomeUrl()" class="text-xs text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-md font-medium transition cursor-pointer flex items-center gap-1">
+                                <span>+ Thêm nhanh Trang chủ (https://tinhtrongthienha.vn/)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form method="POST" action="{{ route('admin.settings.cloudflare.purge') }}">
+                        @csrf
+                        <input type="hidden" name="type" value="urls">
+                        <input type="hidden" name="_tab" value="cloudflare">
+
+                        <div class="mb-3">
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">
+                                Danh sách URL cần xoá (mỗi URL một dòng):
+                            </label>
+                            <textarea name="urls" rows="4" x-model="urlsText"
+                                      placeholder="https://tinhtrongthienha.vn/&#10;https://tinhtrongthienha.vn/tai-game"
+                                      class="w-full text-xs font-mono rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required></textarea>
+                            <p class="text-[11px] text-gray-400 mt-1">
+                                * Hệ thống sẽ tự động xoá cache cả 2 phiên bản có và không có dấu gạch chéo cuối (<code>/</code>) cùng với cache máy chủ Laravel.
+                            </p>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <button type="submit" class="btn btn-primary text-xs font-semibold px-4 py-2 shadow flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                                </svg>
+                                Xoá cache các URL này
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                {{-- 2. XOÁ SẠCH TOÀN BỘ CACHE (ĐƯA XUỐNG DƯỚI) --}}
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4 p-5 bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-orange-200 rounded-xl shadow-sm">
+                    <div class="flex-1">
+                        <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-orange-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                            </svg>
+                            Xoá sạch toàn bộ Cache (Purge Everything)
+                        </h3>
+                        <p class="text-xs text-gray-600 mt-1.5 leading-relaxed">
+                            Thực hiện 2 thao tác cùng lúc: <strong>Xoá sạch Cache toàn bộ website trên Cloudflare</strong> (tất cả trang, hình ảnh, file tĩnh) VÀ <strong>Làm mới Cache Server Laravel</strong>. Dùng khi bạn cập nhật giao diện toàn trang hoặc có nhiều thay đổi lớn.
+                        </p>
+                    </div>
+                    <div class="shrink-0">
+                        <form method="POST" action="{{ route('admin.settings.cloudflare.purge') }}"
+                              onsubmit="return confirm('Xác nhận xoá toàn bộ Cache? Cloudflare sẽ giải phóng cache của toàn bộ website.');">
+                            @csrf
+                            <input type="hidden" name="type" value="everything">
+                            <input type="hidden" name="_tab" value="cloudflare">
+                            <button type="submit" class="btn btn-danger text-sm font-semibold px-5 py-2.5 shadow-md flex items-center gap-2 hover:bg-red-700 transition">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                </svg>
+                                ⚡ Xoá toàn bộ Cache ngay
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- =============================================================== --}}
     {{-- TAB: AI CLAUDE                                                   --}}
     {{-- =============================================================== --}}
     <div id="tab-ai" class="tab-panel hidden">
@@ -804,14 +925,15 @@
                 @csrf
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
                     @foreach ([
-                        'cache'  => ['Xóa Application Cache', 'Cache::flush() — xóa toàn bộ dữ liệu cache (blocks, settings, …)'],
-                        'view'   => ['Xóa View Cache', 'Xóa các file Blade đã compile — Laravel tự compile lại khi cần'],
-                        'config' => ['Xóa Config Cache', 'Xóa config.php đã cache — áp dụng thay đổi .env ngay lập tức'],
-                        'route'  => ['Xóa Route Cache', 'Xóa route cache — cần thiết sau khi thêm/xóa route'],
+                        'cache'      => ['Xóa Application Cache', 'Cache::flush() — xóa toàn bộ dữ liệu cache (blocks, settings, …)'],
+                        'view'       => ['Xóa View Cache', 'Xóa các file Blade đã compile — Laravel tự compile lại khi cần'],
+                        'config'     => ['Xóa Config Cache', 'Xóa config.php đã cache — áp dụng thay đổi .env ngay lập tức'],
+                        'route'      => ['Xóa Route Cache', 'Xóa route cache — cần thiết sau khi thêm/xóa route'],
+                        'cloudflare' => ['Xóa Cache Cloudflare (Purge Everything)', 'Purge sạch cache CDN trên Cloudflare (áp dụng khi đã lưu Zone ID & Token)'],
                     ] as $type => [$title, $desc])
                         <label class="flex items-start gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
                             <input type="checkbox" name="types[]" value="{{ $type }}"
-                                   class="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" checked>
+                                   class="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" {{ $type === 'cloudflare' ? ($cfConfigured ? 'checked' : '') : 'checked' }}>
                             <div>
                                 <span class="block text-sm font-medium text-gray-700">{{ $title }}</span>
                                 <span class="block text-xs text-gray-400 mt-0.5">{{ $desc }}</span>
@@ -866,10 +988,10 @@
 
         btns.forEach(b => b.addEventListener('click', () => activate(b.dataset.tab)));
 
-        // Restore from flash (after form save), then hash, then default
+        // Restore from flash (after form save / error redirect), then hash, then default
         const fromFlash = @json(session('active_tab', ''));
         const fromHash  = window.location.hash.replace('#', '');
-        const valid     = ['chung', 'zalo', 'payment', 'cdn', 'ai', 'game', 'maintenance', 'system'];
+        const valid     = Array.from(btns).map(b => b.dataset.tab);
         const initial   = valid.includes(fromFlash) ? fromFlash
                         : valid.includes(fromHash)  ? fromHash
                         : 'chung';
