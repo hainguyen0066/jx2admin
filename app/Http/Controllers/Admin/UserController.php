@@ -309,7 +309,10 @@ class UserController extends Controller
             ? User::where('phone', $user->phone)->where('id', '!=', $user->id)->get()
             : collect();
 
-        return view('admin.users.show', compact('user', 'deposits', 'knbStats', 'samePhoneUsers'));
+        // Lịch sử mật khẩu (pass cũ & mới)
+        $passwordHistories = $user->allPasswordHistories();
+
+        return view('admin.users.show', compact('user', 'deposits', 'knbStats', 'samePhoneUsers', 'passwordHistories'));
     }
 
     /**

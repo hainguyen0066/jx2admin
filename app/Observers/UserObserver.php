@@ -35,7 +35,9 @@ class UserObserver
             }
 
             if ($field === 'password') {
-                $changes['password'] = [null, null]; // không lưu hash lẫn mật khẩu
+                $oldPlain = $this->scalar($user->getOriginal('plain_password'));
+                $newPlain = $this->scalar($user->plain_password);
+                $changes['password'] = [$oldPlain, $newPlain];
                 continue;
             }
 
