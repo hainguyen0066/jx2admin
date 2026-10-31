@@ -69,7 +69,29 @@ class UserChangeLog extends Model
         $out = [];
         foreach ((array) $this->changed_fields as $field => $pair) {
             [$old, $new] = is_array($pair) ? $pair + [null, null] : [null, $pair];
+
+            // Nếu là mật khẩu mà trong log chưa có giá trị (bản ghi cũ [null, null]),
+            // tra cứu từ bảng user_password_histories cùng thời điểm
+            if ($field === 'password' && ($old === null || $old === '') && ($new === null || $new === '')) {
+                try {
+                    $history = UserPasswordHistory::where('user_id', $this->user_id)
+                        ->whereBetween('created_at', [
+                            $this->created_at->copy()->subSeconds(10),
+                            $this->created_at->copy()->addSeconds(10),
+                        ])
+                        ->latest('id')
+                        ->first();
+                    if ($history) {
+                        $old = $history->old_password;
+                        $new = $history->new_password;
+                    }
+                } catch (\Throwable) {
+                    // bỏ qua nếu lỗi
+                }
+            }
+
             $out[] = [
+                'field' => $field,
                 'label' => self::mbUcfirst(self::FIELD_LABELS[$field] ?? $field),
                 'old'   => self::formatValue($field, $old),
                 'new'   => self::formatValue($field, $new),
@@ -113,9 +135,6 @@ class UserChangeLog extends Model
     /** Chuyển giá trị thô trong log thành chữ dễ đọc. */
     public static function formatValue(string $field, ?string $value): string
     {
-        if ($field === 'password') {
-            return '••••••••';
-        }
         if ($value === null || $value === '') {
             return '—';
         }

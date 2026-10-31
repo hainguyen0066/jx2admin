@@ -137,4 +137,62 @@ class User extends Authenticatable
     {
         return $this->hasMany(UserPasswordHistory::class)->latest('id');
     }
+
+    /**
+     * Danh sách lịch sử mật khẩu (kết hợp user_password_histories và user_change_logs).
+     *
+     * @return \Illuminate\Support\Collection<int, object>
+     */
+    public function allPasswordHistories()
+    {
+        $histories = $this->passwordHistories()->get()->map(function ($h) {
+            return (object) [
+                'id'           => 'hist_' . $h->id,
+                'created_at'   => $h->created_at,
+                'action_label' => $h->actionLabel(),
+                'actor_label'  => $h->actorLabel(),
+                'actor_type'   => $h->actor_type,
+                'old_password' => $h->old_password,
+                'new_password' => $h->new_password,
+                'ip'           => $h->ip,
+                'user_agent'   => $h->user_agent,
+                'note'         => $h->note,
+            ];
+        });
+
+        // Tìm thêm từ user_change_logs nếu có trường password mà chưa có trong histories
+        $changeLogs = $this->changeLogs()
+            ->where(function ($q) {
+                $q->where('action', 'like', '%mật khẩu%')
+                  ->orWhereNotNull('changed_fields->password');
+            })
+            ->get();
+
+        foreach ($changeLogs as $cl) {
+            $exists = $histories->contains(function ($h) use ($cl) {
+                return $cl->created_at && $h->created_at && abs($h->created_at->diffInSeconds($cl->created_at)) <= 10;
+            });
+
+            if (! $exists) {
+                $pair = $cl->changed_fields['password'] ?? [null, null];
+                [$old, $new] = is_array($pair) ? $pair + [null, null] : [null, $pair];
+                if ($old !== null || $new !== null) {
+                    $histories->push((object) [
+                        'id'           => 'log_' . $cl->id,
+                        'created_at'   => $cl->created_at,
+                        'action_label' => $cl->action ?: 'Thay đổi mật khẩu',
+                        'actor_label'  => $cl->actorLabel(),
+                        'actor_type'   => $cl->actor_type,
+                        'old_password' => $old,
+                        'new_password' => $new,
+                        'ip'           => $cl->ip,
+                        'user_agent'   => $cl->user_agent,
+                        'note'         => null,
+                    ]);
+                }
+            }
+        }
+
+        return $histories->sortByDesc('created_at')->values();
+    }
 }

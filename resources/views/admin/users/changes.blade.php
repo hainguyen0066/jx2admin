@@ -33,8 +33,14 @@
                                     @foreach ($details as $d)
                                         <li>
                                             <span class="text-gray-500">{{ $d['label'] }}:</span>
-                                            @if ($d['label'] === 'Mật khẩu')
-                                                <span>đã đổi</span>
+                                            @if (($d['field'] ?? null) === 'password' || $d['label'] === 'Mật khẩu')
+                                                @if ($d['old'] === '—' && $d['new'] === '—')
+                                                    <span class="text-gray-500">đã đổi</span>
+                                                @else
+                                                    <span class="font-mono text-gray-700 text-xs select-all break-all bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200">{{ $d['old'] }}</span>
+                                                    <span class="text-gray-400">→</span>
+                                                    <span class="font-mono font-semibold text-emerald-800 text-xs select-all break-all bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">{{ $d['new'] }}</span>
+                                                @endif
                                             @else
                                                 <span class="line-through text-gray-400 break-all">{{ $d['old'] }}</span>
                                                 <span class="text-gray-400">→</span>

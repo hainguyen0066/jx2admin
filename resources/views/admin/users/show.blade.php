@@ -53,6 +53,20 @@
                         <span class="text-xs text-amber-600 italic">Chưa lưu</span>
                     @endif
                 </div>
+            @else
+                @php
+                    $prevPass = $passwordHistories->first(fn ($h) => !empty($h->old_password))?->old_password;
+                @endphp
+                @if ($prevPass && $prevPass !== $user->plain_password)
+                    <div class="text-sm flex items-center gap-2 flex-wrap">
+                        <span class="text-gray-500">Mật khẩu trước đó:</span>
+                        @if (! $canManageAdmin)
+                            <span class="font-mono text-gray-400 select-none">••••••••</span>
+                        @else
+                            <span class="font-mono font-medium text-gray-700 select-all bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200">{{ $prevPass }}</span>
+                        @endif
+                    </div>
+                @endif
             @endif
             <div class="text-sm"><span class="text-gray-500">Họ tên:</span> <span class="font-medium">{{ $user->name }}</span></div>
             <div class="text-sm"><span class="text-gray-500">Email:</span> <span class="font-medium">{{ $user->email ?? '—' }}</span></div>
@@ -183,6 +197,88 @@
                             <p class="text-sm text-amber-600 self-center">Tài khoản chưa có tên đăng nhập game.</p>
                         @endif
                     </form>
+                @endif
+            </div>
+
+            {{-- Lịch sử mật khẩu (Pass cũ & mới) --}}
+            <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
+                <div class="flex items-center justify-between pb-3 border-b mb-3">
+                    <div>
+                        <h2 class="font-semibold text-gray-800 flex items-center gap-2">
+                            <span>🔑 Lịch sử mật khẩu đã đổi</span>
+                            <span class="text-xs bg-indigo-50 text-indigo-700 font-semibold px-2 py-0.5 rounded-full border border-indigo-200">
+                                {{ $passwordHistories->count() }} lần
+                            </span>
+                        </h2>
+                        <p class="text-xs text-gray-400 mt-0.5">Lưu lại toàn bộ lịch sử mật khẩu cũ và mới qua các lần đổi của tài khoản</p>
+                    </div>
+                </div>
+
+                @if ($passwordHistories->isEmpty())
+                    <p class="text-xs text-gray-400 italic py-2">Chưa có lịch sử thay đổi mật khẩu nào được ghi nhận cho tài khoản này.</p>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50 text-gray-500 text-left text-xs">
+                                <tr>
+                                    <th class="px-3 py-2.5">Thời gian</th>
+                                    <th class="px-3 py-2.5">Thao tác</th>
+                                    <th class="px-3 py-2.5">Pass cũ</th>
+                                    <th class="px-3 py-2.5">Pass mới</th>
+                                    <th class="px-3 py-2.5">Người đổi</th>
+                                    <th class="px-3 py-2.5">IP</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-xs">
+                                @foreach ($passwordHistories as $h)
+                                    <tr class="hover:bg-gray-50/50">
+                                        <td class="px-3 py-2 text-gray-500 whitespace-nowrap">
+                                            {{ $h->created_at ? $h->created_at->format('d/m/Y H:i:s') : '—' }}
+                                        </td>
+                                        <td class="px-3 py-2 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-700">
+                                                {{ $h->action_label }}
+                                            </span>
+                                            @if (!empty($h->note))
+                                                <span class="block text-[10px] text-gray-400 truncate max-w-[180px]" title="{{ $h->note }}">
+                                                    {{ $h->note }}
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2 whitespace-nowrap">
+                                            @if (! $canManageAdmin)
+                                                <span class="font-mono text-gray-400 select-none">••••••••</span>
+                                            @elseif (!empty($h->old_password))
+                                                <span class="font-mono text-gray-700 select-all bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200">{{ $h->old_password }}</span>
+                                            @else
+                                                <span class="text-gray-400">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2 whitespace-nowrap">
+                                            @if (! $canManageAdmin)
+                                                <span class="font-mono text-gray-400 select-none">••••••••</span>
+                                            @elseif (!empty($h->new_password))
+                                                <span class="font-mono font-bold text-emerald-700 select-all bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">{{ $h->new_password }}</span>
+                                            @else
+                                                <span class="text-gray-400">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-2 whitespace-nowrap">
+                                            @php
+                                                $actorBadge = ['user' => 'bg-blue-50 text-blue-700 border-blue-200', 'admin' => 'bg-purple-50 text-purple-700 border-purple-200'][$h->actor_type] ?? 'bg-gray-50 text-gray-600 border-gray-200';
+                                            @endphp
+                                            <span class="inline-block px-1.5 py-0.5 rounded text-[11px] font-medium border {{ $actorBadge }}">
+                                                {{ $h->actor_label }}
+                                            </span>
+                                        </td>
+                                        <td class="px-3 py-2 text-gray-500 whitespace-nowrap font-mono text-[11px]">
+                                            {{ $h->ip ?? '—' }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </div>
 
