@@ -109,8 +109,12 @@ class DepositController extends Controller
     /**
      * Form nạp tiền cho user (nhập tay).
      */
-    public function create(): View
+    public function create(Request $request): View
     {
+        if ($request->user('admin')?->isSupport()) {
+            abort(403, 'Bạn không có quyền thực hiện thao tác này (chỉ dành cho Quản trị viên).');
+        }
+
         return view('admin.deposits.form', [
             'packages' => Deposit::packages(),
             'pointPer1000Vnd' => Deposit::POINT_PER_1000_VND,
@@ -126,6 +130,10 @@ class DepositController extends Controller
      */
     public function store(StoreDepositRequest $request): RedirectResponse
     {
+        if ($request->user('admin')?->isSupport()) {
+            abort(403, 'Bạn không có quyền nạp tiền / nạp KNB cho tài khoản người chơi.');
+        }
+
         $data = $request->validated();
 
         // Tìm user theo thứ tự ưu tiên username → email → SĐT (khớp chính xác).
@@ -191,6 +199,9 @@ class DepositController extends Controller
         VnpayService $vnpay,
         VnptPayService $vnptpay
     ): RedirectResponse {
+        if ($request->user('admin')?->isSupport()) {
+            abort(403, 'Bạn không có quyền thực hiện thao tác này (chỉ dành cho Quản trị viên).');
+        }
         $validated = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'gateway' => ['required', 'in:vnpay,vnptpay'],

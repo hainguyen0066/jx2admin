@@ -1,14 +1,15 @@
 <x-admin-layout>
     <x-slot name="header">Lịch sử thay đổi: {{ $user->username ?? $user->name }}</x-slot>
 
-    <div class="mb-4 flex items-center gap-3 text-sm">
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <a href="{{ route('admin.users.show', $user) }}" class="text-indigo-600 hover:underline">&larr; Quay lại chi tiết tài khoản</a>
         <span class="text-gray-400">|</span>
         <span class="text-gray-600">{{ $user->name }} · {{ $user->email ?? '—' }} · {{ $user->phone ?? '—' }}</span>
     </div>
 
     <div class="bg-white shadow-sm rounded-lg overflow-hidden">
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-500 text-left">
                 <tr>
                     <th class="px-5 py-3">Ngày giờ</th>
@@ -62,7 +63,8 @@
                     <tr><td colspan="6" class="px-5 py-6 text-center text-gray-400">Chưa có thay đổi nào được ghi nhận.</td></tr>
                 @endforelse
             </tbody>
-        </table>
+            </table>
+        </div>
     </div>
 
     <div class="mt-4">{{ $logs->links() }}</div>

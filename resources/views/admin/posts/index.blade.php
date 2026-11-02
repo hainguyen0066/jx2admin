@@ -1,37 +1,38 @@
 <x-admin-layout>
     <x-slot name="header">Bài viết</x-slot>
 
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {{-- Bộ lọc --}}
-        <form method="GET" action="{{ route('admin.posts.index') }}" class="flex flex-wrap items-center gap-2">
+        <form method="GET" action="{{ route('admin.posts.index') }}" class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Tìm tiêu đề..."
-                   class="rounded-md border-gray-300 shadow-sm text-sm">
-            <select name="category_id" class="rounded-md border-gray-300 shadow-sm text-sm">
+                   class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
+            <select name="category_id" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả danh mục</option>
                 @foreach ($categories as $category)
                     <option value="{{ $category->id }}" @selected(request('category_id') == $category->id)>{{ $category->name }}</option>
                 @endforeach
             </select>
-            <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả trạng thái</option>
                 <option value="published" @selected(request('status') === 'published')>Đã đăng</option>
                 <option value="draft" @selected(request('status') === 'draft')>Nháp</option>
             </select>
-            <select name="pinned" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="pinned" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Ghim bài: Tất cả</option>
                 <option value="1" @selected(request('pinned') === '1')>📌 Chỉ bài đã ghim</option>
                 <option value="0" @selected(request('pinned') === '0')>Chưa ghim</option>
             </select>
-            <button type="submit" class="btn btn-dark">Lọc</button>
+            <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc</button>
         </form>
 
-        <a href="{{ route('admin.posts.create') }}" class="btn btn-primary">
+        <a href="{{ route('admin.posts.create') }}" class="btn btn-primary w-full sm:w-auto text-center shrink-0">
             + Viết bài mới
         </a>
     </div>
 
     <div class="bg-white shadow-sm rounded-lg overflow-hidden">
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-500 text-left">
                 <tr>
                     <th class="px-5 py-3 w-20">Ảnh</th>
@@ -109,7 +110,8 @@
                     <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Chưa có bài viết nào.</td></tr>
                 @endforelse
             </tbody>
-        </table>
+            </table>
+        </div>
     </div>
 
     <div class="mt-4">{{ $posts->links() }}</div>

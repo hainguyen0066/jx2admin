@@ -2,13 +2,14 @@
     <x-slot name="header">Danh mục bài viết</x-slot>
 
     <div class="mb-4 flex justify-end">
-        <a href="{{ route('admin.categories.create') }}" class="btn btn-primary">
+        <a href="{{ route('admin.categories.create') }}" class="btn btn-primary w-full sm:w-auto text-center">
             + Thêm danh mục
         </a>
     </div>
 
     <div class="bg-white shadow-sm rounded-lg overflow-hidden">
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-500 text-left">
                 <tr>
                     <th class="px-5 py-3">Tên danh mục</th>
@@ -49,7 +50,8 @@
                     <tr><td colspan="7" class="px-5 py-6 text-center text-gray-400">Chưa có danh mục nào.</td></tr>
                 @endforelse
             </tbody>
-        </table>
+            </table>
+        </div>
     </div>
 
     <div class="mt-4">{{ $categories->links() }}</div>

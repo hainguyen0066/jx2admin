@@ -7,7 +7,7 @@
     </div>
 
     {{-- Thống kê tổng quan --}}
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
         <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
             <div class="text-xs font-medium text-gray-500 uppercase tracking-wider">Tổng lệnh kick</div>
             <div class="text-2xl font-bold text-gray-900 mt-1">{{ number_format($stats['total']) }}</div>
@@ -24,7 +24,7 @@
             <div class="text-xs font-medium text-rose-700 uppercase tracking-wider">Không thành công</div>
             <div class="text-2xl font-bold text-rose-600 mt-1">{{ number_format($stats['failed']) }}</div>
         </div>
-        <div class="bg-white p-4 rounded-lg shadow-sm border border-indigo-100 bg-indigo-50/20">
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-indigo-100 bg-indigo-50/20 col-span-2 sm:col-span-1">
             <div class="text-xs font-medium text-indigo-700 uppercase tracking-wider">Thực hiện hôm nay</div>
             <div class="text-2xl font-bold text-indigo-600 mt-1">{{ number_format($stats['today']) }}</div>
         </div>
@@ -33,19 +33,19 @@
     {{-- Bộ lọc --}}
     <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100 mb-5">
         <form method="GET" action="{{ route('admin.game-kicks.index') }}" class="flex flex-wrap items-center gap-2.5">
-            <div class="flex items-center gap-1.5">
-                <input type="date" name="from" value="{{ request('from') }}" class="rounded-md border-gray-300 shadow-sm text-sm" title="Từ ngày">
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                <input type="date" name="from" value="{{ request('from') }}" class="w-full sm:w-auto rounded-md border-gray-300 shadow-sm text-sm" title="Từ ngày">
                 <span class="text-gray-400 text-sm">đến</span>
-                <input type="date" name="to" value="{{ request('to') }}" class="rounded-md border-gray-300 shadow-sm text-sm" title="Đến ngày">
+                <input type="date" name="to" value="{{ request('to') }}" class="w-full sm:w-auto rounded-md border-gray-300 shadow-sm text-sm" title="Đến ngày">
             </div>
 
-            <select name="type" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="type" class="w-full sm:w-auto rounded-md border-gray-300 shadow-sm text-sm">
                 <option value="">Tất cả loại</option>
                 <option value="account" @selected(request('type') === 'account')>Theo tài khoản</option>
                 <option value="role" @selected(request('type') === 'role')>Theo nhân vật</option>
             </select>
 
-            <select name="code" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="code" class="w-full sm:w-auto rounded-md border-gray-300 shadow-sm text-sm">
                 <option value="">Tất cả trạng thái</option>
                 <option value="1" @selected(request('code') === '1')>Đã kick (Thành công)</option>
                 <option value="0" @selected(request('code') === '0')>Đang xử lý (Pending)</option>
@@ -53,11 +53,11 @@
             </select>
 
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Tài khoản, nhân vật, người kick..."
-                   class="rounded-md border-gray-300 shadow-sm text-sm w-60">
+                   class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-60">
 
-            <button type="submit" class="btn btn-dark">Lọc dữ liệu</button>
+            <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc dữ liệu</button>
             @if (request()->hasAny(['from', 'to', 'type', 'code', 'q']))
-                <a href="{{ route('admin.game-kicks.index') }}" class="text-sm text-gray-500 hover:text-gray-800 ml-1">Xóa lọc</a>
+                <a href="{{ route('admin.game-kicks.index') }}" class="text-sm text-gray-500 hover:text-gray-800 ml-1 text-center sm:text-left py-1 w-full sm:w-auto">Xóa lọc</a>
             @endif
         </form>
     </div>

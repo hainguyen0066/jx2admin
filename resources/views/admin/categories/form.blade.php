@@ -3,7 +3,7 @@
 
     <form method="POST"
           action="{{ $category->exists ? route('admin.categories.update', $category) : route('admin.categories.store') }}"
-          class="bg-white shadow-sm rounded-lg p-6 max-w-2xl">
+          class="bg-white shadow-sm rounded-lg p-4 sm:p-6 max-w-2xl">
         @csrf
         @if ($category->exists)
             @method('PUT')
@@ -79,11 +79,11 @@
             </div>
         </div>
 
-        <div class="mt-6 flex gap-3">
-            <button type="submit" class="btn btn-primary">
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <button type="submit" class="btn btn-primary w-full sm:w-auto text-center">
                 {{ $category->exists ? 'Cập nhật' : 'Tạo danh mục' }}
             </button>
-            <a href="{{ route('admin.categories.index') }}" class="btn btn-secondary">
+            <a href="{{ route('admin.categories.index') }}" class="btn btn-secondary w-full sm:w-auto text-center">
                 Huỷ
             </a>
         </div>

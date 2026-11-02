@@ -2,19 +2,23 @@
     <x-slot name="header">Báo cáo doanh thu</x-slot>
 
     {{-- Bộ chọn khoảng thời gian --}}
-    <form method="GET" action="{{ route('admin.reports.index') }}" class="mb-6 flex flex-wrap items-center gap-2">
-        <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="rounded-md border-gray-300 shadow-sm text-sm">
-        <span class="text-gray-400 text-sm">đến</span>
-        <input type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="rounded-md border-gray-300 shadow-sm text-sm">
-        <button type="submit" class="btn btn-primary">Xem</button>
+    <form method="GET" action="{{ route('admin.reports.index') }}" class="mb-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2">
+        <div class="flex items-center gap-2">
+            <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="rounded-md border-gray-300 shadow-sm text-sm flex-1 sm:flex-initial">
+            <span class="text-gray-400 text-sm">đến</span>
+            <input type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="rounded-md border-gray-300 shadow-sm text-sm flex-1 sm:flex-initial">
+            <button type="submit" class="btn btn-primary">Xem</button>
+        </div>
 
-        <span class="mx-2 text-gray-300">|</span>
-        <a href="{{ route('admin.reports.index', ['from' => today()->format('Y-m-d'), 'to' => today()->format('Y-m-d')]) }}"
-           class="btn btn-secondary">Hôm nay</a>
-        <a href="{{ route('admin.reports.index', ['from' => now()->subDays(6)->format('Y-m-d'), 'to' => today()->format('Y-m-d')]) }}"
-           class="btn btn-secondary">7 ngày</a>
-        <a href="{{ route('admin.reports.index', ['from' => now()->startOfMonth()->format('Y-m-d'), 'to' => today()->format('Y-m-d')]) }}"
-           class="btn btn-secondary">Tháng này</a>
+        <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="hidden sm:inline-block mx-1 text-gray-300">|</span>
+            <a href="{{ route('admin.reports.index', ['from' => today()->format('Y-m-d'), 'to' => today()->format('Y-m-d')]) }}"
+               class="btn btn-secondary flex-1 sm:flex-initial text-center text-xs sm:text-sm">Hôm nay</a>
+            <a href="{{ route('admin.reports.index', ['from' => now()->subDays(6)->format('Y-m-d'), 'to' => today()->format('Y-m-d')]) }}"
+               class="btn btn-secondary flex-1 sm:flex-initial text-center text-xs sm:text-sm">7 ngày</a>
+            <a href="{{ route('admin.reports.index', ['from' => now()->startOfMonth()->format('Y-m-d'), 'to' => today()->format('Y-m-d')]) }}"
+               class="btn btn-secondary flex-1 sm:flex-initial text-center text-xs sm:text-sm">Tháng này</a>
+        </div>
     </form>
 
     @if ($agencyError)
@@ -67,24 +71,27 @@
     </div>
 
     {{-- Biểu đồ theo ngày --}}
-    <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
+    <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6 mb-6">
         <div class="flex items-center justify-between mb-4">
             <h2 class="font-semibold text-gray-800">Doanh thu theo ngày</h2>
             <span class="text-xs text-gray-400">Đơn vị: VNĐ</span>
         </div>
-        <canvas id="revenue-chart" height="90"></canvas>
+        <div class="relative h-60 sm:h-72">
+            <canvas id="revenue-chart"></canvas>
+        </div>
     </div>
 
     {{-- Phân rã theo phương thức & kênh --}}
     <div class="bg-white shadow-sm rounded-lg overflow-hidden">
-        <div class="px-5 py-4 border-b flex justify-between items-center">
+        <div class="px-5 py-4 border-b flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <h2 class="font-semibold text-gray-800">Theo phương thức nạp & kênh bán</h2>
             <a href="{{ route('admin.agency-reports.index', ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')]) }}"
                class="text-xs text-indigo-600 hover:text-indigo-800 font-medium">
                 Xem chi tiết báo cáo đại lý &rarr;
             </a>
         </div>
-        <table class="w-full text-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
             <thead class="bg-gray-50 text-gray-500 text-left">
                 <tr>
                     <th class="px-5 py-3">Phương thức / Kênh</th>
@@ -167,11 +174,13 @@
                     <td class="px-5 py-3 text-right text-gray-900">{{ number_format($totalXu + $agencyKnb) }}</td>
                 </tr>
             </tfoot>
-        </table>
+            </table>
+        </div>
     </div>
 
     <script src="{{ asset('vendor/chartjs/chart.umd.js') }}"></script>
     <script>
+        const isMobile = window.innerWidth < 640;
         new Chart(document.getElementById('revenue-chart'), {
             type: 'line',
             data: {
@@ -184,7 +193,8 @@
                         backgroundColor: 'rgba(16, 185, 129, 0.05)',
                         borderWidth: 2.5,
                         fill: true,
-                        tension: 0.25
+                        tension: 0.25,
+                        pointRadius: isMobile ? 2 : 3,
                     },
                     {
                         label: 'VNPay / Cổng nạp',
@@ -192,7 +202,8 @@
                         borderColor: '#4f46e5',
                         backgroundColor: 'transparent',
                         borderWidth: 2,
-                        tension: 0.25
+                        tension: 0.25,
+                        pointRadius: isMobile ? 2 : 3,
                     },
                     {
                         label: 'Đại lý (quy đổi)',
@@ -200,12 +211,14 @@
                         borderColor: '#f59e0b',
                         backgroundColor: 'transparent',
                         borderWidth: 2,
-                        tension: 0.25
+                        tension: 0.25,
+                        pointRadius: isMobile ? 2 : 3,
                     }
                 ]
             },
             options: {
                 responsive: true,
+                maintainAspectRatio: false,
                 interaction: {
                     mode: 'index',
                     intersect: false,
@@ -214,6 +227,10 @@
                     legend: {
                         display: true,
                         position: 'top',
+                        labels: {
+                            boxWidth: 12,
+                            font: { size: isMobile ? 11 : 12 }
+                        }
                     },
                     tooltip: {
                         callbacks: {
@@ -226,7 +243,22 @@
                 scales: {
                     y: {
                         beginAtZero: true,
-                        ticks: { callback: value => value.toLocaleString('vi-VN') + ' đ' }
+                        ticks: {
+                            font: { size: isMobile ? 10 : 12 },
+                            callback: function(val) {
+                                if (val >= 1000000) return (val / 1000000).toLocaleString('vi-VN') + ' tr';
+                                if (val >= 1000) return (val / 1000).toLocaleString('vi-VN') + ' k';
+                                return val.toLocaleString('vi-VN') + ' đ';
+                            }
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: isMobile ? 6 : 14,
+                            font: { size: isMobile ? 10 : 12 }
+                        }
                     }
                 }
             }

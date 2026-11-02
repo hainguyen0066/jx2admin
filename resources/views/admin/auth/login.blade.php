@@ -9,14 +9,14 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="font-sans antialiased bg-gray-100">
-    <div class="min-h-screen flex items-center justify-center">
+    <div class="min-h-screen flex items-center justify-center px-4 py-8">
         <div class="w-full max-w-md">
             <div class="text-center mb-8">
                 <h1 class="text-2xl font-bold text-gray-800">{{ config('app.name') }}</h1>
                 <p class="text-sm text-gray-500 mt-1">Khu vực quản trị — chỉ dành cho admin</p>
             </div>
 
-            <div class="bg-white shadow-sm rounded-lg p-8">
+            <div class="bg-white shadow-sm rounded-lg p-6 sm:p-8">
                 <h2 class="text-lg font-semibold text-gray-700 mb-6">Đăng nhập</h2>
 
                 @if (session('status'))

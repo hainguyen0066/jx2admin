@@ -9,7 +9,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {{-- Cột trái --}}
             <div class="lg:col-span-2 space-y-4">
-                <div class="bg-white shadow-sm rounded-lg p-6 space-y-4">
+                <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6 space-y-4">
                     <div>
                         <label for="label" class="block text-sm font-medium text-gray-700 mb-1">
                             Tên hiển thị (Label) <span class="text-red-500">*</span>
@@ -46,7 +46,7 @@
 
             {{-- Cột phải --}}
             <div class="space-y-4">
-                <div class="bg-white shadow-sm rounded-lg p-6 space-y-4">
+                <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6 space-y-4">
                     <h2 class="font-semibold text-gray-800">Xuất bản</h2>
 
                     <label class="flex items-center gap-2 text-sm text-gray-700">

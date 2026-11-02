@@ -25,20 +25,22 @@
 
     <div class="mb-4">
         <form method="GET" action="{{ route('admin.knb-exchanges.index') }}" class="flex flex-wrap items-center gap-2">
-            <input type="date" name="from" value="{{ request('from') }}"
-                class="rounded-md border-gray-300 shadow-sm text-sm">
-            <span class="text-gray-400 text-sm">đến</span>
-            <input type="date" name="to" value="{{ request('to') }}"
-                class="rounded-md border-gray-300 shadow-sm text-sm">
-            <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                <input type="date" name="from" value="{{ request('from') }}"
+                    class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
+                <span class="text-gray-400 text-sm">đến</span>
+                <input type="date" name="to" value="{{ request('to') }}"
+                    class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
+            </div>
+            <select name="status" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả trạng thái</option>
                 <option value="completed" @selected(request('status') === 'completed')>Hoàn tất</option>
                 <option value="pending" @selected(request('status') === 'pending')>Chờ xử lý</option>
                 <option value="failed" @selected(request('status') === 'failed')>Thất bại</option>
             </select>
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Tài khoản game / mã GD..."
-                class="rounded-md border-gray-300 shadow-sm text-sm w-56">
-            <button type="submit" class="btn btn-dark">Lọc</button>
+                class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-56">
+            <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc</button>
         </form>
     </div>
 
@@ -81,7 +83,7 @@
                         <td class="px-4 py-3 whitespace-nowrap text-right">
                             <a href="{{ route('admin.knb-exchanges.show', $ex) }}" class="btn-xs btn-xs-primary">Chi
                                 tiết</a>
-                            @if ($ex->status === 'pending')
+                            @if ($ex->status === 'pending' && ! auth('admin')->user()?->isSupport())
                                 <form method="POST" action="{{ route('admin.knb-exchanges.retry', $ex) }}"
                                     class="inline ml-1.5"
                                     onsubmit="return confirm('Gọi lại API nạp KNB cho giao dịch #{{ $ex->id }}?');">

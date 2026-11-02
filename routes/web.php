@@ -75,7 +75,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('knb-exchanges', [KnbExchangeController::class, 'index'])->name('knb-exchanges.index');
         Route::get('knb-exchanges/{knbExchange}', [KnbExchangeController::class, 'show'])->name('knb-exchanges.show');
-        Route::post('knb-exchanges/{knbExchange}/retry', [KnbExchangeController::class, 'retry'])->middleware('throttle:20,1')->name('knb-exchanges.retry');
 
         Route::get('webhook-logs', [WebhookLogController::class, 'index'])->name('webhook-logs.index');
         Route::get('webhook-logs/{webhookLog}', [WebhookLogController::class, 'show'])->name('webhook-logs.show');
@@ -93,6 +92,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Các chức năng chỉ dành riêng cho Quản trị viên cấp cao (Admin) — Chặn Support truy cập
         Route::middleware('admin.role')->group(function () {
+            // Nạp tiền / KNB thủ công & gọi lại API nạp KNB (chặn Support nạp KNB)
+            Route::get('deposits/create', [DepositController::class, 'create'])->name('deposits.create');
+            Route::post('deposits', [DepositController::class, 'store'])->name('deposits.store');
+            Route::post('deposits/payment-link', [DepositController::class, 'createPaymentLink'])->name('deposits.payment-link');
+            Route::post('knb-exchanges/{knbExchange}/retry', [KnbExchangeController::class, 'retry'])->middleware('throttle:20,1')->name('knb-exchanges.retry');
+
             // Báo cáo tổng hợp & doanh thu
             Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
             // Báo cáo đại lý — số liệu lấy từ API báo cáo của cổng đại lý (agency-v2)

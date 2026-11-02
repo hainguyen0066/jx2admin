@@ -120,21 +120,64 @@ body.cke_editable.post-content {
     vertical-align: top !important;
     min-width: 2em;
 }
-/* Căn dọc từng ô (nút Căn trên/giữa/dưới trong editor ghi style="vertical-align:..." lên td).
+/* Căn dọc từng ô/hàng (nút Căn trên/giữa/dưới hoặc thuộc tính ô/hàng trong editor ghi style="vertical-align:..." hoặc valign="..." lên td/th/tr).
    style.css của giao diện game ép td { vertical-align: middle !important } toàn site, nên mặc định ở trên
-   phải giữ !important; các rule dưới đây (cụ thể hơn) trả lại đúng giá trị đã chọn cho từng ô. */
-.cke_editable.post-content table td[style*="vertical-align:top"],
-.cke_editable.post-content table td[style*="vertical-align: top"],
-.cke_editable.post-content table th[style*="vertical-align:top"],
-.cke_editable.post-content table th[style*="vertical-align: top"] { vertical-align: top !important; }
-.cke_editable.post-content table td[style*="vertical-align:middle"],
-.cke_editable.post-content table td[style*="vertical-align: middle"],
-.cke_editable.post-content table th[style*="vertical-align:middle"],
-.cke_editable.post-content table th[style*="vertical-align: middle"] { vertical-align: middle !important; }
-.cke_editable.post-content table td[style*="vertical-align:bottom"],
-.cke_editable.post-content table td[style*="vertical-align: bottom"],
-.cke_editable.post-content table th[style*="vertical-align:bottom"],
-.cke_editable.post-content table th[style*="vertical-align: bottom"] { vertical-align: bottom !important; }
+   phải giữ !important; các rule dưới đây (cụ thể hơn) trả lại đúng giá trị đã chọn cho từng ô hoặc hàng. */
+.cke_editable.post-content table tr[style*="vertical-align:top" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align: top" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align:top" i] > th,
+.cke_editable.post-content table tr[style*="vertical-align: top" i] > th,
+.cke_editable.post-content table tr[valign="top" i] > td,
+.cke_editable.post-content table tr[valign="top" i] > th,
+.cke_editable.post-content table td[style*="vertical-align:top" i],
+.cke_editable.post-content table td[style*="vertical-align: top" i],
+.cke_editable.post-content table th[style*="vertical-align:top" i],
+.cke_editable.post-content table th[style*="vertical-align: top" i],
+.cke_editable.post-content table td[valign="top" i],
+.cke_editable.post-content table th[valign="top" i] { vertical-align: top !important; }
+
+.cke_editable.post-content table tr[style*="vertical-align:middle" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align: middle" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align:middle" i] > th,
+.cke_editable.post-content table tr[style*="vertical-align: middle" i] > th,
+.cke_editable.post-content table tr[valign="middle" i] > td,
+.cke_editable.post-content table tr[valign="center" i] > td,
+.cke_editable.post-content table tr[valign="middle" i] > th,
+.cke_editable.post-content table tr[valign="center" i] > th,
+.cke_editable.post-content table td[style*="vertical-align:middle" i],
+.cke_editable.post-content table td[style*="vertical-align: middle" i],
+.cke_editable.post-content table th[style*="vertical-align:middle" i],
+.cke_editable.post-content table th[style*="vertical-align: middle" i],
+.cke_editable.post-content table td[valign="middle" i],
+.cke_editable.post-content table td[valign="center" i],
+.cke_editable.post-content table th[valign="middle" i],
+.cke_editable.post-content table th[valign="center" i] { vertical-align: middle !important; }
+
+.cke_editable.post-content table tr[style*="vertical-align:bottom" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align: bottom" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align:bottom" i] > th,
+.cke_editable.post-content table tr[style*="vertical-align: bottom" i] > th,
+.cke_editable.post-content table tr[valign="bottom" i] > td,
+.cke_editable.post-content table tr[valign="bottom" i] > th,
+.cke_editable.post-content table td[style*="vertical-align:bottom" i],
+.cke_editable.post-content table td[style*="vertical-align: bottom" i],
+.cke_editable.post-content table th[style*="vertical-align:bottom" i],
+.cke_editable.post-content table th[style*="vertical-align: bottom" i],
+.cke_editable.post-content table td[valign="bottom" i],
+.cke_editable.post-content table th[valign="bottom" i] { vertical-align: bottom !important; }
+
+.cke_editable.post-content table tr[style*="vertical-align:baseline" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align: baseline" i] > td,
+.cke_editable.post-content table tr[style*="vertical-align:baseline" i] > th,
+.cke_editable.post-content table tr[style*="vertical-align: baseline" i] > th,
+.cke_editable.post-content table tr[valign="baseline" i] > td,
+.cke_editable.post-content table tr[valign="baseline" i] > th,
+.cke_editable.post-content table td[style*="vertical-align:baseline" i],
+.cke_editable.post-content table td[style*="vertical-align: baseline" i],
+.cke_editable.post-content table th[style*="vertical-align:baseline" i],
+.cke_editable.post-content table th[style*="vertical-align: baseline" i],
+.cke_editable.post-content table td[valign="baseline" i],
+.cke_editable.post-content table th[valign="baseline" i] { vertical-align: baseline !important; }
 .cke_editable.post-content table th { background: #f6e3bf; font-weight: 700; text-align: left; }
 
 .cke_editable.post-content code { font-family: Consolas, "Courier New", monospace; font-size: .9em; }

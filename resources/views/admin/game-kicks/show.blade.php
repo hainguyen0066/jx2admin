@@ -9,7 +9,8 @@
         {{-- Thông tin lệnh kick --}}
         <div class="bg-white shadow-sm rounded-lg p-6 border border-gray-100">
             <h2 class="font-semibold text-gray-800 text-base mb-4">Thông tin lệnh kick</h2>
-            <table class="text-sm w-full">
+            <div class="overflow-x-auto">
+                <table class="text-sm w-full min-w-[300px]">
                 <tbody class="divide-y divide-gray-100">
                     <tr><td class="py-2.5 pr-4 text-gray-500 w-44 font-medium">Thời gian thực hiện</td><td class="py-2.5">{{ $log->created_at->format('d/m/Y H:i:s') }}</td></tr>
                     <tr><td class="py-2.5 pr-4 text-gray-500 font-medium">Tài khoản / Nhân vật</td><td class="py-2.5 font-bold text-gray-900">{{ $log->name }}</td></tr>
@@ -37,14 +38,16 @@
                     </tr>
                     <tr><td class="py-2.5 pr-4 text-gray-500 font-medium">Mã kết quả (Result)</td><td class="py-2.5 font-mono text-xs font-semibold text-gray-800">{{ $log->result ?? '—' }}</td></tr>
                     <tr><td class="py-2.5 pr-4 text-gray-500 font-medium">Thông báo GameServer</td><td class="py-2.5 text-gray-800">{{ $log->msg ?: '—' }}</td></tr>
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         {{-- Thông tin từ GameServer & User --}}
         <div class="bg-white shadow-sm rounded-lg p-6 border border-gray-100">
             <h2 class="font-semibold text-gray-800 text-base mb-4">Phản hồi từ GameServer & Tài khoản</h2>
-            <table class="text-sm w-full">
+            <div class="overflow-x-auto">
+                <table class="text-sm w-full min-w-[300px]">
                 <tbody class="divide-y divide-gray-100">
                     <tr><td class="py-2.5 pr-4 text-gray-500 w-44 font-medium">ID API GameServer</td><td class="py-2.5 font-mono text-xs">{{ $log->api_id ?: '—' }}</td></tr>
                     <tr><td class="py-2.5 pr-4 text-gray-500 font-medium">ID GameServer (GS)</td><td class="py-2.5">{{ $log->gs_id ? 'GS #' . $log->gs_id : '—' }}</td></tr>
@@ -68,8 +71,9 @@
                             @endif
                         </td>
                     </tr>
-                </tbody>
-            </table>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 

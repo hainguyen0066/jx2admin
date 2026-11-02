@@ -3,7 +3,7 @@
 
     <div class="max-w-2xl">
 
-        <div class="bg-white shadow-sm rounded-lg p-6">
+        <div class="bg-white shadow-sm rounded-lg p-4 sm:p-6">
             <form method="POST" action="{{ $isEdit ? route('admin.admins.update', $admin) : route('admin.admins.store') }}">
                 @csrf
                 @if ($isEdit)
@@ -41,8 +41,9 @@
                                     </div>
                                     <p class="text-xs text-gray-500 mt-1">
                                         • <strong>Không</strong> xem báo cáo tổng hợp & doanh thu.<br>
+                                        • <strong>Không</strong> có quyền nạp tiền / nạp KNB cho người chơi.<br>
                                         • <strong>Không</strong> xem pass, không đổi pass tài khoản cấp Admin.<br>
-                                        • Thao tác thoải mái với tài khoản người chơi (user).
+                                        • Thao tác hỗ trợ với tài khoản người chơi (user).
                                     </p>
                                 </div>
                             </label>
@@ -78,11 +79,11 @@
                     </div>
                 </div>
 
-                <div class="mt-6 flex items-center gap-3">
-                    <button type="submit" class="btn btn-primary">
+                <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <button type="submit" class="btn btn-primary w-full sm:w-auto text-center">
                         {{ $isEdit ? 'Cập nhật tài khoản' : 'Tạo tài khoản' }}
                     </button>
-                    <a href="{{ route('admin.admins.index') }}" class="btn btn-secondary">Huỷ</a>
+                    <a href="{{ route('admin.admins.index') }}" class="btn btn-secondary w-full sm:w-auto text-center">Huỷ</a>
                 </div>
             </form>
         </div>

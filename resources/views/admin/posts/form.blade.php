@@ -49,17 +49,19 @@
                     </div>
 
                     {{-- AI hỗ trợ viết bài --}}
-                    <div class="flex items-center gap-2 p-3 bg-indigo-50 border border-indigo-100 rounded-md">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 bg-indigo-50 border border-indigo-100 rounded-md">
                         <input type="text" id="ai-topic" placeholder="Nhập chủ đề, ví dụ: Sự kiện đua top server mới..."
-                               class="flex-1 rounded-md border-gray-300 shadow-sm text-sm">
-                        <button type="button" id="btn-ai-generate" class="btn btn-primary whitespace-nowrap">
-                            ✨ AI gợi ý nội dung
-                        </button>
-                        {{-- Cùng hộp thoại với nút "AI soạn lại" trên thanh công cụ editor --}}
-                        <button type="button" id="btn-ai-rewrite" class="btn btn-soft-primary whitespace-nowrap"
-                                title="Soạn lại nội dung đang có trong editor (bôi đen một đoạn để chỉ soạn lại đoạn đó)">
-                            🔄 AI soạn lại
-                        </button>
+                               class="flex-1 w-full rounded-md border-gray-300 shadow-sm text-sm">
+                        <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto">
+                            <button type="button" id="btn-ai-generate" class="btn btn-primary flex-1 sm:flex-initial whitespace-nowrap">
+                                ✨ AI gợi ý nội dung
+                            </button>
+                            {{-- Cùng hộp thoại với nút "AI soạn lại" trên thanh công cụ editor --}}
+                            <button type="button" id="btn-ai-rewrite" class="btn btn-soft-primary flex-1 sm:flex-initial whitespace-nowrap"
+                                    title="Soạn lại nội dung đang có trong editor (bôi đen một đoạn để chỉ soạn lại đoạn đó)">
+                                🔄 AI soạn lại
+                            </button>
+                        </div>
                     </div>
                     <p id="ai-status" class="text-sm text-gray-500 hidden"></p>
 

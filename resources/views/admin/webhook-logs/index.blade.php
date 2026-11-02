@@ -3,35 +3,37 @@
 
     <div class="mb-4">
         <form method="GET" action="{{ route('admin.webhook-logs.index') }}" class="flex flex-wrap items-center gap-2">
-            <input type="date" name="from" value="{{ request('from') }}" class="rounded-md border-gray-300 shadow-sm text-sm">
-            <span class="text-gray-400 text-sm">đến</span>
-            <input type="date" name="to" value="{{ request('to') }}" class="rounded-md border-gray-300 shadow-sm text-sm">
-            <select name="gateway" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                <input type="date" name="from" value="{{ request('from') }}" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
+                <span class="text-gray-400 text-sm">đến</span>
+                <input type="date" name="to" value="{{ request('to') }}" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
+            </div>
+            <select name="gateway" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả cổng</option>
                 @foreach (\App\Models\PaymentWebhookLog::GATEWAYS as $value => $label)
                     <option value="{{ $value }}" @selected(request('gateway') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <select name="direction" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="direction" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả chiều</option>
                 @foreach (\App\Models\PaymentWebhookLog::DIRECTIONS as $value => $label)
                     <option value="{{ $value }}" @selected(request('direction') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <select name="event" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="event" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Tất cả loại</option>
                 @foreach (\App\Models\PaymentWebhookLog::EVENTS as $value => $label)
                     <option value="{{ $value }}" @selected(request('event') === $value)>{{ $label }}</option>
                 @endforeach
             </select>
-            <select name="sig" class="rounded-md border-gray-300 shadow-sm text-sm">
+            <select name="sig" class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-auto">
                 <option value="">Chữ ký: tất cả</option>
                 <option value="1" @selected(request('sig') === '1')>Hợp lệ</option>
                 <option value="0" @selected(request('sig') === '0')>Sai chữ ký</option>
             </select>
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Mã giao dịch..."
-                   class="rounded-md border-gray-300 shadow-sm text-sm w-44">
-            <button type="submit" class="btn btn-dark">Lọc</button>
+                   class="rounded-md border-gray-300 shadow-sm text-sm w-full sm:w-44">
+            <button type="submit" class="btn btn-dark w-full sm:w-auto">Lọc</button>
         </form>
     </div>
 

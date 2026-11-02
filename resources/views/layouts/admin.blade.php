@@ -13,11 +13,31 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
-        <div class="h-screen flex overflow-hidden bg-gray-100">
+        <div class="h-screen flex overflow-hidden bg-gray-100" x-data="{ sidebarOpen: false }" @keydown.window.escape="sidebarOpen = false">
+            {{-- Mobile Backdrop --}}
+            <div x-show="sidebarOpen"
+                 x-cloak
+                 @click="sidebarOpen = false"
+                 x-transition:enter="transition-opacity ease-linear duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition-opacity ease-linear duration-300"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 z-40 bg-gray-900/60 backdrop-blur-sm md:hidden"
+                 aria-hidden="true"></div>
+
             {{-- Sidebar --}}
-            <aside class="w-64 shrink-0 bg-gray-900 text-gray-200 flex flex-col">
-                <div class="h-16 flex items-center px-6 text-lg font-semibold text-white border-b border-gray-800">
-                    {{ config('app.name') }}
+            <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 text-gray-200 flex flex-col transform transition-transform duration-300 ease-in-out md:static md:translate-x-0 shrink-0"
+                   :class="sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'">
+                <div class="h-16 flex items-center justify-between px-6 text-lg font-semibold text-white border-b border-gray-800 shrink-0">
+                    <span class="truncate">{{ config('app.name') }}</span>
+                    {{-- Mobile close button --}}
+                    <button type="button" @click="sidebarOpen = false" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 md:hidden focus:outline-none" aria-label="Đóng menu">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
                 </div>
                 <nav class="flex-1 overflow-y-auto py-4 space-y-1">
                     @php
@@ -66,6 +86,7 @@
                     @endphp
                     @foreach ($adminNav as $item)
                         <a href="{{ Route::has($item['route']) ? route($item['route']) : '#' }}"
+                           @click="sidebarOpen = false"
                            class="flex items-center gap-3 px-6 py-2.5 text-sm rounded-none transition
                                   {{ Route::has($item['route']) && (request()->routeIs($item['route']) || request()->routeIs(explode('.', $item['route'])[0].'.'.explode('.', $item['route'])[1].'.*'))
                                         ? 'bg-gray-800 text-white font-medium border-l-4 border-indigo-500'
@@ -73,11 +94,11 @@
                             <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
                             </svg>
-                            {{ $item['label'] }}
+                            <span class="truncate">{{ $item['label'] }}</span>
                         </a>
                     @endforeach
                 </nav>
-                <div class="p-4 border-t border-gray-800">
+                <div class="p-4 border-t border-gray-800 shrink-0">
                     <div class="px-3 py-1 mb-2 text-xs flex items-center justify-between">
                         <span class="text-gray-400 truncate max-w-[120px]">{{ $currentAdmin->name ?? 'Admin' }}</span>
                         @if ($isSupport)
@@ -99,12 +120,26 @@
             </aside>
 
             {{-- Main content --}}
-            <div class="flex-1 flex flex-col min-w-0">
-                <header class="h-16 bg-white shadow-sm flex items-center px-6 justify-between">
-                    <h1 class="text-lg font-semibold text-gray-800">{{ $header ?? '' }}</h1>
+            <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+                <header class="h-16 bg-white shadow-sm flex items-center px-4 sm:px-6 justify-between shrink-0 z-10">
+                    <div class="flex items-center gap-3 min-w-0">
+                        {{-- Hamburger button for mobile --}}
+                        <button type="button"
+                                @click="sidebarOpen = true"
+                                class="p-2 -ml-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg md:hidden focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                aria-label="Mở menu quản trị">
+                            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                            </svg>
+                        </button>
+                        <h1 class="text-base sm:text-lg font-semibold text-gray-800 truncate">{{ $header ?? '' }}</h1>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="hidden sm:inline-block text-xs text-gray-500 font-medium truncate max-w-[150px]">{{ $currentAdmin->name ?? '' }}</span>
+                    </div>
                 </header>
 
-                <main class="flex-1 overflow-y-auto p-6 min-w-0">
+                <main class="flex-1 overflow-y-auto p-4 sm:p-6 min-w-0">
                     @if (session('status'))
                         <div class="mb-4 rounded-md bg-green-50 border border-green-200 text-green-700 px-4 py-3 text-sm">
                             {{ session('status') }}

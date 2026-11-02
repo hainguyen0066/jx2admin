@@ -21,9 +21,11 @@
             </a>
         </div>
 
-        <a href="{{ route('admin.deposits.create') }}" class="btn btn-primary">
-            + Nạp tiền cho user
-        </a>
+        @if (! auth('admin')->user()?->isSupport())
+            <a href="{{ route('admin.deposits.create') }}" class="btn btn-primary">
+                + Nạp tiền cho user
+            </a>
+        @endif
     </div>
 
     {{-- 3 Thẻ thống kê khi đang chọn chỗ lọc "✍️ Danh sách giao dịch add KNB = tay tại CMS" --}}
