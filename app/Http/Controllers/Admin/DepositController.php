@@ -33,9 +33,17 @@ class DepositController extends Controller
     {
         $status = $request->query('status', 'completed');
         $method = $request->query('method');
+        $type   = $request->query('type');
+        $source = $request->query('source');
 
         $deposits = Deposit::query()
             ->with(['user', 'processedBy'])
+            ->when($source === 'manual', function ($query) {
+                $query->where('source', 'manual');
+            })
+            ->when($type && $type !== 'all', function ($query) use ($type) {
+                $query->where('type', $type);
+            })
             ->when($request->filled('from'), function ($query) use ($request) {
                 $query->whereDate('created_at', '>=', $request->date('from'));
             })
@@ -44,9 +52,11 @@ class DepositController extends Controller
             })
             ->when($method && $method !== 'all', function ($query) use ($method) {
                 $query->where('method', $method);
-            }, function ($query) {
-                // Mặc định luôn loại bỏ CTV vì không phải doanh thu
-                $query->where('method', '!=', 'ctv');
+            }, function ($query) use ($source) {
+                // Nếu không phải xem nạp tay thì loại bỏ CTV
+                if ($source !== 'manual') {
+                    $query->where('method', '!=', 'ctv');
+                }
             })
             ->when($status && $status !== 'all', function ($query) use ($status) {
                 $query->where('status', $status);
@@ -66,19 +76,34 @@ class DepositController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        // Danh sách phương thức nạp doanh thu (bỏ CTV ra)
-        $revenueMethods = array_filter(
-            Deposit::METHODS,
-            fn ($k) => $k !== 'ctv',
-            ARRAY_FILTER_USE_KEY
-        );
+        // Thống kê nhanh toàn bộ các giao dịch nạp tay
+        $manualCount       = Deposit::where('source', 'manual')->count();
+        $manualAmountTotal = (int) Deposit::where('source', 'manual')->where('status', 'completed')->sum('amount');
+        $manualGoldTotal   = (int) Deposit::where('source', 'manual')->where('type', 'gold')->where('status', 'completed')->sum('amount_received');
+        $manualPointTotal  = (int) Deposit::where('source', 'manual')->where('type', 'xu')->where('status', 'completed')->sum('amount_received');
 
         return view('admin.deposits.index', [
-            'deposits' => $deposits,
-            'status' => $status,
-            'method' => $method,
-            'methods' => $revenueMethods,
+            'deposits'          => $deposits,
+            'status'            => $status,
+            'method'            => $method,
+            'type'              => $type,
+            'source'            => $source,
+            'methods'           => Deposit::METHODS,
+            'manualCount'       => $manualCount,
+            'manualAmountTotal' => $manualAmountTotal,
+            'manualGoldTotal'   => $manualGoldTotal,
+            'manualPointTotal'  => $manualPointTotal,
         ]);
+    }
+
+    /**
+     * Danh sách chuyên biệt: Toàn bộ giao dịch add KNB / nạp tiền bằng tay tại CMS (source=manual).
+     */
+    public function manual(Request $request): View
+    {
+        $request->merge(['source' => 'manual']);
+
+        return $this->index($request);
     }
 
     /**

@@ -65,6 +65,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('users/{user}/create-game-account', [UserController::class, 'createGameAccount'])->name('users.create-game-account');
 
         Route::get('deposits', [DepositController::class, 'index'])->name('deposits.index');
+        Route::get('deposits/manual', [DepositController::class, 'manual'])->name('deposits.manual');
+        Route::get('deposits/create', [DepositController::class, 'create'])->name('deposits.create');
+        Route::post('deposits', [DepositController::class, 'store'])->name('deposits.store');
+        Route::post('deposits/payment-link', [DepositController::class, 'createPaymentLink'])->name('deposits.payment-link');
 
         Route::get('deposit-packages', [DepositPackageController::class, 'index'])->name('deposit-packages.index');
         Route::put('deposit-packages', [DepositPackageController::class, 'update'])->name('deposit-packages.update');
