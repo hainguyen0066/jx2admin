@@ -79,8 +79,7 @@ return [
         'api_key' => env('CDN_API_KEY', ''),
     ],
 
-    // API tài khoản game (Tình Trong Thiên Hạ v2) — đổi mật khẩu cho user từ admin.
-    // Giá trị thật lấy từ bảng settings (tab Game API), env chỉ là fallback.
+    // API tài khoản game (Tình Trong Thiên Hạ v2). Chỉ đọc env, không lấy từ bảng settings.
     'game_api' => [
         'base_url' => env('GAME_API_BASE_URL', 'http://api.tinhtrongthienha.vn/v2'),
         'key' => env('GAME_API_KEY', ''),

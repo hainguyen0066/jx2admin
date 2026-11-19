@@ -104,7 +104,8 @@ class SettingController extends Controller
         // luôn ra false và tắt nạp thẻ mỗi lần lưu cấu hình khác. deposit_enabled cũng nằm trong $skipKeys bên dưới.
 
         // Các setting text thông thường
-        $skipKeys = ['deposit_enabled', 'maintenance_mode', 'maintenance_image', 'maintenance_secret'];
+        // Game API đọc từ env. Bỏ qua nếu form cũ còn gửi 2 key này, kẻo ghi đè DB bằng chuỗi rác.
+        $skipKeys = ['deposit_enabled', 'maintenance_mode', 'maintenance_image', 'maintenance_secret', 'game_api_base_url', 'game_api_key'];
         // Vừa upload ảnh chia sẻ mới: không để ô URL (giá trị cũ trong form) ghi đè lại.
         if ($request->hasFile('share_image_file')) {
             $skipKeys[] = 'share_image';

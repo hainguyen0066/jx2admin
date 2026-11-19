@@ -22,7 +22,7 @@
             'cdn'         => 'CDN',
             'cloudflare'  => 'Cloudflare (Cache)',
             'ai'          => 'AI Claude',
-            'game'        => 'Game API',
+            'game'        => 'API đại lý',
             'maintenance' => 'Bảo trì',
             'system'      => 'Hệ thống',
         ] as $tabId => $tabLabel)
@@ -794,40 +794,13 @@
     </div>
 
     {{-- =============================================================== --}}
-    {{-- TAB: GAME API                                                    --}}
+    {{-- TAB: API ĐẠI LÝ                                                  --}}
     {{-- =============================================================== --}}
     <div id="tab-game" class="tab-panel hidden">
         <form method="POST" action="{{ route('admin.settings.update') }}">
             @csrf
             @method('PUT')
             <input type="hidden" name="_tab" value="game">
-
-            <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
-                <h2 class="font-semibold text-gray-800 text-base mb-1">Game API</h2>
-                <p class="text-xs text-gray-400 mb-4">
-                    Kết nối tới máy chủ game để tạo tài khoản, nạp Kim Nguyên Bảo, đổi mật khẩu.
-                    Chữ ký được tính phía máy chủ — <strong>không bao giờ để lộ Key ra trình duyệt</strong>.
-                </p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Base URL</label>
-                        <input type="text" name="settings[game_api_base_url]"
-                               value="{{ old('settings.game_api_base_url', $s->get('game_api_base_url', 'http://api.tinhtrongthienha.vn/v2')) }}"
-                               class="w-full rounded-md border-gray-300 shadow-sm text-sm"
-                               placeholder="http://api.tinhtrongthienha.vn/v2">
-                        <p class="text-xs text-gray-400 mt-1">Không có dấu / ở cuối.</p>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Secret Key</label>
-                        @include('admin.settings._password_field', [
-                            'id'    => 'f-game-key',
-                            'name'  => 'settings[game_api_key]',
-                            'value' => old('settings.game_api_key', $s->get('game_api_key', '')),
-                        ])
-                        <p class="text-xs text-gray-400 mt-1">Dùng để tính chữ ký md5 cho mọi lệnh gọi API.</p>
-                    </div>
-                </div>
-            </div>
 
             <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
                 <h2 class="font-semibold text-gray-800 text-base mb-1">API báo cáo đại lý</h2>
