@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\AgencyReportController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\SliderController;
+use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WebhookLogController;
 use Illuminate\Support\Facades\Route;
@@ -26,7 +27,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Auth (guest only)
     Route::middleware('guest:admin')->group(function () {
         Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('login');
-        Route::post('/login', [AdminAuthController::class, 'login'])->name('login.submit');
+        Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
+        Route::get('/2fa', [AdminAuthController::class, 'challenge'])->name('two-factor.challenge');
+        Route::post('/2fa', [AdminAuthController::class, 'verify'])->middleware('throttle:10,1')->name('two-factor.verify');
     });
 
     Route::post('/logout', [AdminAuthController::class, 'logout'])
@@ -36,6 +39,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Khu vực quản trị — bắt buộc đăng nhập bằng guard admin
     Route::middleware('auth:admin')->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('2fa-settings', [TwoFactorController::class, 'show'])->name('two-factor.show');
+        Route::post('2fa-settings/enable', [TwoFactorController::class, 'enable'])->middleware('throttle:10,1')->name('two-factor.enable');
+        Route::post('2fa-settings/recovery', [TwoFactorController::class, 'regenerateRecovery'])->middleware('throttle:10,1')->name('two-factor.recovery');
+        Route::post('2fa-settings/disable', [TwoFactorController::class, 'disable'])->middleware('throttle:10,1')->name('two-factor.disable');
 
         Route::resource('categories', CategoryController::class)->except(['show']);
 
