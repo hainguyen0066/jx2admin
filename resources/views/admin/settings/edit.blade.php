@@ -833,11 +833,11 @@
                         <p class="text-xs text-gray-400 mt-1">Cột "KNB đã nạp" ở trang Người dùng cộng KNB đại lý đã nạp vào TK game thuộc game này.</p>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Mã các đại lý chính thức (tính vào doanh thu)</label>
-                        <input type="text" name="settings[agency_report_official_agencies]"
-                               value="{{ old('settings.agency_report_official_agencies', $s->get('agency_report_official_agencies', 'CTV_NguyenCongNgoc, CTV_VoVanNhu, CTV-TranNhatThanh')) }}"
-                               class="w-full rounded-md border-gray-300 shadow-sm text-sm" placeholder="CTV_NguyenCongNgoc, CTV_VoVanNhu, CTV-TranNhatThanh">
-                        <p class="text-xs text-gray-400 mt-1">Phân tách bằng dấu phẩy. Báo cáo doanh thu sẽ chỉ tính KNB từ các đại lý này, loại trừ toàn bộ tài khoản test.</p>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Mã tài khoản đại lý loại trừ (không tính doanh thu)</label>
+                        <input type="text" name="settings[agency_report_excluded_agencies]"
+                               value="{{ old('settings.agency_report_excluded_agencies', $s->get('agency_report_excluded_agencies', 'DL001, legends01, daly002, daly003, kentest')) }}"
+                               class="w-full rounded-md border-gray-300 shadow-sm text-sm" placeholder="DL001, legends01, daly002, daly003, kentest">
+                        <p class="text-xs text-gray-400 mt-1">Phân tách bằng dấu phẩy. Mọi tài khoản CTV khác (kể cả CTV mới thêm sau này) sẽ tự động được tính vào báo cáo doanh thu.</p>
                     </div>
                 </div>
             </div>

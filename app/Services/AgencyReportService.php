@@ -20,11 +20,20 @@ class AgencyReportService
     private const GAMES_CACHE_KEY = 'agency_report.games';
     private const ACCOUNTS_DOWN_CACHE_KEY = 'agency_report.accounts_down';
 
-    /** Danh sách 3 đại lý chính thức mặc định (loại trừ tài khoản test). */
+    /** Danh sách 3 đại lý chính thức mặc định (giữ tương thích ngược nếu nơi khác tham chiếu). */
     public const DEFAULT_OFFICIAL_AGENCIES = [
         'CTV_NguyenCongNgoc',
         'CTV_VoVanNhu',
         'CTV-TranNhatThanh',
+    ];
+
+    /** Danh sách tài khoản test/cũ mặc định bị loại trừ khỏi báo cáo doanh thu. */
+    public const DEFAULT_EXCLUDED_AGENCIES = [
+        'DL001',
+        'legends01',
+        'daly002',
+        'daly003',
+        'kentest',
     ];
 
     /** Bên agency-v2 giới hạn tối đa 92 ngày mỗi lần gọi. */
@@ -180,6 +189,47 @@ class AgencyReportService
         }
 
         return self::DEFAULT_OFFICIAL_AGENCIES;
+    }
+
+    /**
+     * Danh sách mã đại lý/tài khoản test bị loại trừ khỏi doanh thu.
+     * Mọi đại lý khác (kể cả CTV mới thêm sau này) sẽ tự động được tính doanh thu.
+     *
+     * @return array<int, string>
+     */
+    public function excludedAgencies(): array
+    {
+        $db = Setting::get('agency_report_excluded_agencies');
+        if (! empty($db)) {
+            $parsed = array_values(array_filter(array_map('trim', explode(',', (string) $db))));
+            if ($parsed !== []) {
+                return $parsed;
+            }
+        }
+
+        $config = config('services.agency_report.excluded_agencies');
+        if (is_array($config) && $config !== []) {
+            return array_values(array_filter($config));
+        }
+
+        return self::DEFAULT_EXCLUDED_AGENCIES;
+    }
+
+    /** Kiểm tra mã đại lý có được tính vào doanh thu chính thức hay không (không nằm trong danh sách loại trừ). */
+    public function isOfficialAgency(?string $code): bool
+    {
+        $normalized = mb_strtolower(trim((string) $code));
+        if ($normalized === '') {
+            return false;
+        }
+
+        foreach ($this->excludedAgencies() as $excluded) {
+            if (mb_strtolower(trim($excluded)) === $normalized) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return array<int, array{code: string, name: string}> */

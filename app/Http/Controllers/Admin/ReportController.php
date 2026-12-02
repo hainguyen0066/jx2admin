@@ -54,18 +54,8 @@ class ReportController extends Controller
         $vnpayVnd = (int) $daily->sum('total_vnd');
 
         // 2. Doanh thu từ Đại lý (Tổng KNB nạp vào game x 1.000 VNĐ)
-        // Chỉ tính các đại lý chính thức (mặc định 3 đại lý), loại trừ các tài khoản test
-        $officialAgencies = $agencyReports->officialAgencies();
+        // Tự động tính tất cả đại lý trừ các tài khoản test/loại trừ (để CTV mới tự được cộng doanh thu).
         $byOfficialAgency = [];
-        foreach ($officialAgencies as $code) {
-            $byOfficialAgency[$code] = [
-                'code'  => $code,
-                'name'  => $code,
-                'count' => 0,
-                'knb'   => 0,
-                'vnd'   => 0,
-            ];
-        }
 
         $agencyKnb = 0;
         $agencyVnd = 0;
@@ -83,26 +73,25 @@ class ReportController extends Controller
                 if ($result['ok'] && isset($result['data'])) {
                     $agencyOk = true;
 
-                    // Chuẩn hóa danh sách mã đại lý chính thức (chữ thường, bỏ khoảng trắng)
-                    $officialMap = [];
-                    foreach ($officialAgencies as $code) {
-                        $officialMap[mb_strtolower(trim($code))] = $code;
-                    }
-
-                    // Cập nhật tên hiển thị từ closing_balances nếu có
+                    // Khởi tạo danh sách từ closing_balances (bỏ qua các tài khoản nằm trong danh sách loại trừ)
                     foreach ($result['data']['closing_balances'] ?? [] as $b) {
-                        $codeLower = mb_strtolower(trim($b['code'] ?? ''));
-                        if (isset($officialMap[$codeLower])) {
-                            $origCode = $officialMap[$codeLower];
-                            if (! empty($b['name'])) {
-                                $byOfficialAgency[$origCode]['name'] = $b['name'];
-                            }
+                        $code = trim((string) ($b['code'] ?? ''));
+                        if (! $agencyReports->isOfficialAgency($code)) {
+                            continue;
                         }
+                        $key = mb_strtolower($code);
+                        $byOfficialAgency[$key] = [
+                            'code'  => $code,
+                            'name'  => ! empty($b['name']) ? $b['name'] : $code,
+                            'count' => 0,
+                            'knb'   => 0,
+                            'vnd'   => 0,
+                        ];
                     }
 
-                    // Chỉ lọc các dòng thuộc 3 đại lý chính thức (loại trừ toàn bộ tài khoản test)
+                    // Chỉ lọc các dòng không nằm trong danh sách loại trừ
                     $rows = collect($result['data']['rows'] ?? [])
-                        ->filter(fn ($row) => isset($officialMap[mb_strtolower(trim($row['agency']['code'] ?? ''))]));
+                        ->filter(fn ($row) => $agencyReports->isOfficialAgency($row['agency']['code'] ?? ''));
 
                     $agencyKnb = (int) $rows->sum(fn ($r) => (int) ($r['knb']['knb_amount'] ?? 0));
                     $agencyCount = (int) $rows->sum(fn ($r) => (int) ($r['knb']['count'] ?? 0));
@@ -110,16 +99,25 @@ class ReportController extends Controller
 
                     // Gom chi tiết từng đại lý và gom KNB theo ngày để vẽ biểu đồ
                     foreach ($rows as $row) {
-                        $codeLower = mb_strtolower(trim($row['agency']['code'] ?? ''));
-                        if (isset($officialMap[$codeLower])) {
-                            $origCode = $officialMap[$codeLower];
-                            $knb = (int) ($row['knb']['knb_amount'] ?? 0);
-                            if (! empty($row['agency']['name'])) {
-                                $byOfficialAgency[$origCode]['name'] = $row['agency']['name'];
+                        $code = trim((string) ($row['agency']['code'] ?? ''));
+                        $key = mb_strtolower($code);
+                        if ($key !== '') {
+                            if (! isset($byOfficialAgency[$key])) {
+                                $byOfficialAgency[$key] = [
+                                    'code'  => $code,
+                                    'name'  => ! empty($row['agency']['name']) ? $row['agency']['name'] : $code,
+                                    'count' => 0,
+                                    'knb'   => 0,
+                                    'vnd'   => 0,
+                                ];
+                            } elseif (! empty($row['agency']['name'])) {
+                                $byOfficialAgency[$key]['name'] = $row['agency']['name'];
                             }
-                            $byOfficialAgency[$origCode]['knb'] += $knb;
-                            $byOfficialAgency[$origCode]['count'] += (int) ($row['knb']['count'] ?? 0);
-                            $byOfficialAgency[$origCode]['vnd'] += $knb * 1000;
+
+                            $knb = (int) ($row['knb']['knb_amount'] ?? 0);
+                            $byOfficialAgency[$key]['knb'] += $knb;
+                            $byOfficialAgency[$key]['count'] += (int) ($row['knb']['count'] ?? 0);
+                            $byOfficialAgency[$key]['vnd'] += $knb * 1000;
                         }
 
                         $d = $row['date'] ?? null;
@@ -127,6 +125,8 @@ class ReportController extends Controller
                             $agencyDaily[$d] = ($agencyDaily[$d] ?? 0) + ((int) ($row['knb']['knb_amount'] ?? 0) * 1000);
                         }
                     }
+
+                    uasort($byOfficialAgency, fn ($a, $b) => $b['vnd'] <=> $a['vnd']);
                 } else {
                     $agencyError = $result['message'] ?: 'Không lấy được dữ liệu báo cáo đại lý.';
                 }
@@ -136,6 +136,8 @@ class ReportController extends Controller
         } else {
             $agencyError = 'Chưa cấu hình API báo cáo đại lý.';
         }
+
+        $officialAgencies = array_values(array_map(fn ($item) => $item['code'], $byOfficialAgency));
 
         // 3. Tổng doanh thu toàn hệ thống = Doanh thu Cổng nạp + Doanh thu Đại lý
         $totalRevenue = $vnpayVnd + $agencyVnd;

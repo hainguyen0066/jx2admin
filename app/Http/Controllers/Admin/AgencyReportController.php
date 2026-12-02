@@ -44,12 +44,6 @@ class AgencyReportController extends Controller
         $agency = $request->input('agency') ?: null;
         $game = $request->filled('game') ? strtoupper($request->input('game')) : null;
 
-        $officialAgencies = $reports->officialAgencies();
-        $officialMap = [];
-        foreach ($officialAgencies as $code) {
-            $officialMap[mb_strtolower(trim($code))] = $code;
-        }
-
         $result = $reports->daily($from->format('Y-m-d'), $to->format('Y-m-d'), $agency, $game);
         $data = $result['data'];
 
@@ -62,14 +56,14 @@ class AgencyReportController extends Controller
             $rawBalances = $data['closing_balances'] ?? [];
 
             // Nếu lọc 1 đại lý cụ thể: chỉ lấy đại lý đó.
-            // Nếu chọn "Tất cả đại lý": chỉ lấy các đại lý chính thức (loại trừ tài khoản test).
+            // Nếu chọn "Tất cả đại lý": tự động lấy toàn bộ trừ các tài khoản trong danh sách loại trừ.
             if ($agency) {
                 $agencyLower = mb_strtolower(trim($agency));
                 $filteredRows = array_values(array_filter($rawRows, fn ($r) => mb_strtolower(trim($r['agency']['code'] ?? '')) === $agencyLower));
                 $filteredBalances = array_values(array_filter($rawBalances, fn ($b) => mb_strtolower(trim($b['code'] ?? '')) === $agencyLower));
             } else {
-                $filteredRows = array_values(array_filter($rawRows, fn ($r) => isset($officialMap[mb_strtolower(trim($r['agency']['code'] ?? ''))])));
-                $filteredBalances = array_values(array_filter($rawBalances, fn ($b) => isset($officialMap[mb_strtolower(trim($b['code'] ?? ''))])));
+                $filteredRows = array_values(array_filter($rawRows, fn ($r) => $reports->isOfficialAgency($r['agency']['code'] ?? '')));
+                $filteredBalances = array_values(array_filter($rawBalances, fn ($b) => $reports->isOfficialAgency($b['code'] ?? '')));
             }
 
             // Tính toán lại totals dựa trên các dòng đã lọc
@@ -81,15 +75,20 @@ class AgencyReportController extends Controller
             $data['totals'] = $totals;
         }
 
-        // Lọc danh sách đại lý trong dropdown: chỉ lấy các đại lý chính thức
+        // Lọc danh sách đại lý trong dropdown: bỏ qua các tài khoản bị loại trừ
         $dropdownAgencies = collect($reports->knownAgencies())
-            ->filter(fn ($a) => isset($officialMap[mb_strtolower(trim($a['code'] ?? ''))]))
+            ->filter(fn ($a) => $reports->isOfficialAgency($a['code'] ?? ''))
             ->values()
             ->all();
 
-        if (empty($dropdownAgencies)) {
-            $dropdownAgencies = array_map(fn ($code) => ['code' => $code, 'name' => $code], $officialAgencies);
+        if (empty($dropdownAgencies) && ! empty($filteredBalances)) {
+            $dropdownAgencies = array_values(array_map(
+                fn ($b) => ['code' => (string) ($b['code'] ?? ''), 'name' => (string) ($b['name'] ?? $b['code'] ?? '')],
+                $filteredBalances
+            ));
         }
+
+        $officialAgencies = array_values(array_filter(array_map(fn ($a) => $a['code'] ?? '', $dropdownAgencies)));
 
         return view('admin.agency-reports.index', [
             'from' => $from,
