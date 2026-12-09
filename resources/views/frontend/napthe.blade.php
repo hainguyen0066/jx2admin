@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.frontend')
 
-@section('title', 'Nạp Thẻ - ' . \App\Models\Setting::get('site_name', 'Tình Trong Thiên Hạ'))
+@section('title', 'Nạp Thẻ - ' . \App\Models\Setting::get('site_name', 'Tống Liêu Kỳ Truyện'))
 @section('body-class', 'bg-detail')
 
 @section('content')

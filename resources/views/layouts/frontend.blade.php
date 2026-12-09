@@ -1,5 +1,5 @@
 {{--
-    Layout chung cho toàn bộ trang frontend (giao diện game Tình Trong Thiên Hạ).
+    Layout chung cho toàn bộ trang frontend (giao diện game Tống Liêu Kỳ Truyện).
 
     Cách dùng trong trang con:
         @extends('layouts.frontend')
@@ -22,9 +22,9 @@
     @hasSection('meta_image')
         <meta property="og:image" content="@yield('meta_image')">
     @endif
-    <meta property="og:title" content="@yield('title', \App\Models\Setting::get('site_name', 'Tình Trong Thiên Hạ'))">
+    <meta property="og:title" content="@yield('title', \App\Models\Setting::get('site_name', 'Tống Liêu Kỳ Truyện'))">
     <link rel="shortcut icon" id="favicon" href="{{ asset('frontend/assets/images/avt.png') }}">
-    <title>@yield('title', \App\Models\Setting::get('site_name', 'Tình Trong Thiên Hạ'))</title>
+    <title>@yield('title', \App\Models\Setting::get('site_name', 'Tống Liêu Kỳ Truyện'))</title>
 
     <!-- Framework core CSS -->
     <link href="{{ asset('frontend/assets/css/animate.css') }}" rel="stylesheet">

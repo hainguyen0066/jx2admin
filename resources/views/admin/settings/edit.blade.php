@@ -209,7 +209,7 @@
         $shareTitle = $s->get('share_title', '');
         $shareDesc  = $s->get('share_description', '');
         $shareImg   = $s->get('share_image', '');
-        $siteName   = $s->get('site_name', 'Tình Trong Thiên Hạ');
+        $siteName   = $s->get('site_name', 'Tống Liêu Kỳ Truyện');
         $siteDesc   = $s->get('site_description', '');
         $frontUrl   = rtrim((string) config('app.frontend_url', ''), '/');
     @endphp

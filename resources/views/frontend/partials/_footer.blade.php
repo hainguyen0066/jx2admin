@@ -14,7 +14,7 @@
             <img class="product-icon" src="{{ asset('frontend/assets/images/avt.png') }}" alt="">
             <div class="product-table">
                 <span class="info-label">Tên sản phẩm:</span>
-                <span class="info-value">Tình Trong Thiên Hạ</span>
+                <span class="info-value">Tống Liêu Kỳ Truyện</span>
 
                 <span class="info-label">Thiết bị tương thích:</span>
                 <span class="info-value">Điện thoại thông minh, máy tính bảng và PC</span>
