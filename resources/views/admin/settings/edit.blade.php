@@ -278,7 +278,7 @@
                             <span id="share-preview-noimg" class="text-xs text-gray-400 {{ $shareImg ? 'hidden' : '' }}">Chưa có ảnh — website dùng logo mặc định</span>
                         </div>
                         <div class="px-3 py-2.5 border-t border-gray-200">
-                            <div class="text-[11px] uppercase text-gray-500 tracking-wide">{{ $frontUrl ? parse_url($frontUrl, PHP_URL_HOST) : 'tinhtrongthienha.vn' }}</div>
+                            <div class="text-[11px] uppercase text-gray-500 tracking-wide">{{ $frontUrl ? parse_url($frontUrl, PHP_URL_HOST) : request()->getHost() }}</div>
                             <div id="share-preview-title" class="text-[15px] font-semibold text-gray-900 leading-snug line-clamp-2" data-fallback="{{ $siteName }}">{{ $shareTitle ?: $siteName }}</div>
                             <div id="share-preview-desc" class="text-[13px] text-gray-500 leading-snug line-clamp-1" data-fallback="{{ $siteDesc }}">{{ $shareDesc ?: $siteDesc }}</div>
                         </div>
@@ -536,7 +536,7 @@
                         <label class="block text-sm font-medium text-gray-700 mb-1">CDN URL</label>
                         <input type="text" name="settings[cdn_url]"
                                value="{{ old('settings.cdn_url', $s->get('cdn_url', '')) }}"
-                               placeholder="https://cdnimg.tinhtrongthienha.vn"
+                               placeholder="https://cdnimg.tonglieukytruyen.vn"
                                class="w-full rounded-md border-gray-300 shadow-sm text-sm">
                     </div>
                     <div class="md:col-span-2">
@@ -588,7 +588,7 @@
                      x-data="{
                          urlsText: '',
                          setHomeUrl() {
-                             const home = 'https://tinhtrongthienha.vn/';
+                             const home = @json(rtrim(config('app.url'), '/') . '/');
                              if (!this.urlsText.includes(home)) {
                                  this.urlsText = (this.urlsText ? this.urlsText.trim() + '\n' : '') + home;
                              }
@@ -608,7 +608,7 @@
                         </div>
                         <div class="shrink-0">
                             <button type="button" @click="setHomeUrl()" class="text-xs text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-md font-medium transition cursor-pointer flex items-center gap-1">
-                                <span>+ Thêm nhanh Trang chủ (https://tinhtrongthienha.vn/)</span>
+                                <span>+ Thêm nhanh Trang chủ ({{ rtrim(config('app.url'), '/') }}/)</span>
                             </button>
                         </div>
                     </div>
@@ -623,7 +623,7 @@
                                 Danh sách URL cần xoá (mỗi URL một dòng):
                             </label>
                             <textarea name="urls" rows="4" x-model="urlsText"
-                                      placeholder="https://tinhtrongthienha.vn/&#10;https://tinhtrongthienha.vn/tai-game"
+                                      placeholder="https://tonglieukytruyen.vn/&#10;https://tonglieukytruyen.vn/tin-tuc"
                                       class="w-full text-xs font-mono rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required></textarea>
                             <p class="text-[11px] text-gray-400 mt-1">
                                 * Hệ thống sẽ tự động xoá cache cả 2 phiên bản có và không có dấu gạch chéo cuối (<code>/</code>) cùng với cache máy chủ Laravel.
@@ -814,7 +814,7 @@
                         <input type="text" name="settings[agency_report_base_url]"
                                value="{{ old('settings.agency_report_base_url', $s->get('agency_report_base_url', '')) }}"
                                class="w-full rounded-md border-gray-300 shadow-sm text-sm"
-                               placeholder="https://agency.tinhtrongthienha.vn">
+                               placeholder="https://agency.tonglieukytruyen.vn">
                         <p class="text-xs text-gray-400 mt-1">Chỉ tên miền, không có dấu / ở cuối.</p>
                     </div>
                     <div>

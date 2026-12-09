@@ -92,9 +92,9 @@
             <p>Mỗi tài khoản có <strong>1 mã QR riêng biệt</strong>. Vui lòng đăng nhập vào game trước, vào mục Nạp Thẻ để lấy QR của mình. Có thể lưu lại để nạp tự động sau này.</p>
             <p>BQT không chịu trách nhiệm nếu quét sai QR.</p>
             <p>Ngân hàng: <strong>TK 1631888888 – ACB – Phạm Thị Lan Anh</strong></p>
-            <p>Cú pháp chuyển khoản thủ công: <strong>NAP VOLAMCTC &lt;tài khoản&gt;</strong></p>
+            <p>Cú pháp chuyển khoản thủ công: <strong>NAP JX2 &lt;tài khoản&gt;</strong></p>
             @auth
-                <p>Tài khoản của bạn: <strong style="color:#c0392b;">NAP VOLAMCTC {{ auth()->user()->name }}</strong></p>
+                <p>Tài khoản của bạn: <strong style="color:#c0392b;">NAP JX2 {{ auth()->user()->name }}</strong></p>
             @endauth
             <p>Liên hệ hỗ trợ: <a href="{{ \App\Models\Setting::get('social_fanpage') ?: '#' }}" target="_blank" rel="noopener">Fanpage</a> hoặc hotline <strong>0907918388</strong></p>
         </div>
@@ -111,9 +111,9 @@
                     <p><strong>Tên:</strong> PHẠM THỊ LAN ANH</p>
                     <p style="color:#c0392b;"><strong>Nội dung:</strong>
                         @auth
-                            NAP VOLAMCTC {{ auth()->user()->name }}
+                            NAP JX2 {{ auth()->user()->name }}
                         @else
-                            NAP VOLAMCTC &lt;tài khoản của bạn&gt;
+                            NAP JX2 &lt;tài khoản của bạn&gt;
                         @endauth
                     </p>
                 </div>
