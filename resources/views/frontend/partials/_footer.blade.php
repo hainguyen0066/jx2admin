@@ -42,11 +42,7 @@
         </div>
 
         <div class="legal-block">
-			<p>Giấy phép cung cấp dịch vụ trò chơi điện tử G1 trên mạng số: 117/GP-PTTH&TTĐT 
-			do Bộ Thông tin và Truyền thông cấp ngày 17/06/2026</p>
-			<p>Quyết định phát hành trò chơi số: 491/QĐ-PTTH&TTĐT bởi LOHIGAME CO,.LTD ngày 10/08/2026</p>
-			<p>Trụ sở chính: 139/9 Năm Châu, Phường Bảy Hiền, TP. Hồ Chí Minh, Việt Nam
-			</p>
-		</div>
+            <p>LOHIGAME CO., LTD — {{ \App\Models\Setting::get('site_name', 'Tống Liêu Kỳ Truyện') }}</p>
+        </div>
     </div>
 </footer>
